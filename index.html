@@ -7,7 +7,7 @@
   <meta name="description" content="Trace the ups and downs of your life and hear your melody alongside Su Shi’s in an interactive work about time and reflection.">
   <title>A Walk Across Time</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=en">
+  <link rel="stylesheet" href="./style.css?v=solo-range">
 </head>
 <body>
   <a class="skip-link" href="#experience">Enter the experience</a>
@@ -76,6 +76,7 @@
         </div>
         <div class="seek-row"><label class="sr-only" for="seek">Choose playback age</label><input id="seek" type="range" min="10" max="30" step="0.1" value="10"><output id="seek-label" for="seek">Age 10</output></div>
         <p class="score-description" id="score-description"></p>
+        <label class="checkbox-label duet-range" id="duet-range"><input id="include-future" type="checkbox"><span>Continue into Su Shi’s later years in the duet</span></label>
         <details class="sound-settings" id="sound-settings">
           <summary>Sound settings <span aria-hidden="true">＋</span></summary>
           <div class="sound-settings-fields">
@@ -83,7 +84,6 @@
             <label>Su Shi · Soft flute<input id="history-volume" type="range" min="0" max="1" step="0.05" value="0.55"></label>
             <label>You · Sampled piano<input id="personal-volume" type="range" min="0" max="1" step="0.05" value="0.8"></label>
             <label>Harmony · Accompaniment<input id="harmony-volume" type="range" min="0" max="1" step="0.05" value="0.55"></label>
-            <label class="checkbox-label"><input id="include-future" type="checkbox"><span>Continue into Su Shi’s later years</span></label>
           </div>
         </details>
       </section>
@@ -114,8 +114,8 @@
       <section class="how-it-works" id="how-it-works" aria-labelledby="rules-title">
         <div class="rules-intro"><p class="eyebrow">Turning memories into musical phrases</p><h2 id="rules-title">How to write your score</h2><p>Start with an age you remember. The music follows your curve, and you can choose how each phrase sounds.</p></div>
         <div class="rules-list">
-          <div><span class="rule-sign" aria-hidden="true">∿</span><div><h3>Height guides the melody</h3><p>The curve sets the register. The harmony and nearby notes determine the exact pitch. The two lives share the same beat at the same age.</p></div></div>
-          <div><span class="rule-sign" aria-hidden="true">↶</span><div><h3>One phrase answers another</h3><p>Piano and flute take turns leading across sixteen bars. Echo repeats a phrase. Accent gives its opening a clearer attack.</p></div></div>
+          <div><span class="rule-sign" aria-hidden="true">∿</span><div><h3>Height guides the melody</h3><p>A short three-note motif climbs, falls, or turns with the curve. The harmony and nearby notes guide its exact pitches. The two lives share the same timeline.</p></div></div>
+          <div><span class="rule-sign" aria-hidden="true">↶</span><div><h3>One phrase answers another</h3><p>Piano and flute take turns leading. Echo repeats the start of a phrase. Accent gives its opening a clearer attack.</p></div></div>
           <div><span class="rule-sign" aria-hidden="true">—</span><div><h3>A place to end, for now</h3><p>Rest gives the melody room to breathe. Years without entries stay silent in your part. The harmony brings the passage to a close.</p></div></div>
         </div>
       </section>
@@ -145,11 +145,11 @@
 
   <dialog class="about-dialog" id="about-dialog" aria-labelledby="about-title">
     <div class="dialog-header"><div><p class="eyebrow">About the work</p><h2 id="about-title">A shared score across time</h2></div><button class="close-button" id="close-about" type="button" aria-label="Close about dialog">×</button></div>
-    <div class="about-body"><p>This interactive work is about looking back and listening. Trace the ups and downs of your life beside Su Shi’s chronology, then hear the two curves as music.</p><h3>How the two lines meet</h3><p>The horizontal axis shows age. The vertical axis shows how a period feels in hindsight. You interpret your own curve. Su Shi’s curve reflects the artist’s reading of historical events. Selected entries shape the curve, and smaller points open additional stories. Lines show transitions between points. Approximate ages here use the calendar year minus 1037, which differs from the traditional age reckoning in the chronology.</p><h3>How to listen to the score</h3><p>The selected age range makes sixteen four-beat bars, about 56 seconds at 72 BPM. The curve shapes the register. Motifs, chords, and the movement between musical parts determine the notes. Piano and a soft synthesized flute take turns leading above a low accompaniment, and the piece returns to the tonic chord.</p><h3>Personal entries and the future</h3><p>Your melody plays within the ages covered by your entries. Your curve stops at your current age. You can continue listening to Su Shi’s later years or explore the separate ONS survey results. The first set of personal entries is fictional.</p><h3>Historical sources and audio credits</h3><p><a href="https://fns.pdsu.edu.cn/info/1062/1655.htm" target="_blank" rel="noopener noreferrer">Pingdingshan University · A concise chronology of Su Shi (Chinese) ↗</a><br><a href="https://zh.wikisource.org/wiki/%E5%AE%8B%E5%8F%B2/%E5%8D%B7338" target="_blank" rel="noopener noreferrer">History of Song, vol. 338 · Biography of Su Shi (Chinese) ↗</a></p><p>Piano samples: Salamander Grand Piano by Alexander Holm,<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Distributed through <a href="https://github.com/Tonejs/audio/tree/master/salamander" target="_blank" rel="noopener noreferrer">the Tone.js audio library</a>. The four MP3 samples are transposed, shaped, filtered, and mixed at playback. The exhibit generates its own arrangement.</p><p>Concept, design, and implementation · Shanmei Wanyan<br>Your entries stay in this device’s browser. Downloaded scores include the entries you wrote.</p></div>
+    <div class="about-body"><p>This interactive work is about looking back and listening. Trace the ups and downs of your life beside Su Shi’s chronology, then hear the two curves as music.</p><h3>How the two lines meet</h3><p>The horizontal axis shows age. The vertical axis shows how a period feels in hindsight. You interpret your own curve. Su Shi’s curve reflects the artist’s reading of historical events. Selected entries shape the curve, and smaller points open additional stories. Lines show transitions between points. Approximate ages here use the calendar year minus 1037, which differs from the traditional age reckoning in the chronology.</p><h3>How to listen to the score</h3><p>The score repeats a short motif whose pitches rise, fall, or turn with the recorded curve. The score uses two, four, or eight four-beat bars, depending on the range and entries. Piano and a soft synthesized flute take turns leading above a low accompaniment, and the piece returns to the tonic chord. Listen to this passage plays a short phrase for the selected entry.</p><h3>Personal entries and the future</h3><p>Your melody plays within the ages covered by your entries. Your curve stops at your current age. You can continue listening to Su Shi’s later years or explore the separate ONS survey results. The first set of personal entries is fictional.</p><h3>Historical sources and audio credits</h3><p><a href="https://fns.pdsu.edu.cn/info/1062/1655.htm" target="_blank" rel="noopener noreferrer">Pingdingshan University · A concise chronology of Su Shi (Chinese) ↗</a><br><a href="https://zh.wikisource.org/wiki/%E5%AE%8B%E5%8F%B2/%E5%8D%B7338" target="_blank" rel="noopener noreferrer">History of Song, vol. 338 · Biography of Su Shi (Chinese) ↗</a></p><p>Piano samples: Salamander Grand Piano by Alexander Holm,<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Distributed through <a href="https://github.com/Tonejs/audio/tree/master/salamander" target="_blank" rel="noopener noreferrer">the Tone.js audio library</a>. The four MP3 samples are transposed, shaped, filtered, and mixed at playback. The exhibit generates its own arrangement.</p><p>Concept, design, and implementation · Shanmei Wanyan<br>Your entries stay in this device’s browser. Downloaded scores include the entries you wrote.</p></div>
   </dialog>
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <div class="toast" id="toast" role="status" hidden></div>
   <noscript><p class="noscript-message">Enable JavaScript to edit your life curve and play the music.</p></noscript>
-  <script type="module" src="./app.js?v=en"></script>
+  <script type="module" src="./app.js?v=solo-range"></script>
 </body>
 </html>

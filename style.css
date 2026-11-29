@@ -620,6 +620,17 @@ h1 {
   accent-color:var(--jade)
 }
 
+.duet-range {
+  margin:10px 28px 0;
+  color:var(--paper);
+  font-size:11px;
+  width:fit-content;
+}
+
+@media (max-width:600px) {
+  .duet-range { margin-inline:14px; }
+}
+
 .story-section {
   padding:27px 3px 33px;
   border-bottom:1px solid var(--line);

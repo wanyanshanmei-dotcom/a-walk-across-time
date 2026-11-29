@@ -1,12 +1,13 @@
 import { SU_SHI, EXAMPLE_PROFILE, EXPRESSION_NAMES } from './data.js?v=en';
 import { WELLBEING } from './stats-data.js?v=en';
-import { clone, scoreLabel, normalizeProfile, serializeProfile, parseProfile, makeCurve, composeScore, composeDistribution, viewRange, STORAGE_KEY } from './model.js?v=en';
+import { clone, scoreLabel, normalizeProfile, serializeProfile, parseProfile, makeCurve, composeScore, composePassage, composeDistribution, viewRange, STORAGE_KEY } from './model.js?v=solo-range';
 import { LifePlayer } from './audio.js?v=en';
 
 const $ = id => document.getElementById(id);
 const chart = $('life-chart');
 const editor = $('editor-dialog');
 const about = $('about-dialog');
+const lastHistoricalAge = SU_SHI.events.at(-1).age;
 const state = {
   profile: loadProfile(), mode: 'duet', includeFuture: false, tempo: 72, focus: 'youth',
   selection: { track: 'history', id: 'su-1061' }, age: 10, cursorVisible: false,
@@ -23,15 +24,10 @@ let draft;
 let editingId = null;
 let eventDirty = false;
 let toastTimer;
-let nodeStopAge = null;
 let playingRequest = false;
 
 const player = new LifePlayer(age => {
   state.age = age;
-  if (nodeStopAge !== null && age >= nodeStopAge) {
-    player.pause();
-    nodeStopAge = null;
-  }
   renderCursor();
 }, status => {
   $('play-icon').textContent = status === 'playing' ? 'Ⅱ' : '▶';
@@ -89,8 +85,15 @@ function refreshScore(resetAge = false) {
   if (resetAge || state.age < score.start || state.age > score.end) state.age = score.start;
   $('seek').min = score.start;
   $('seek').max = score.end;
-  $('include-future').disabled = state.mode === 'personal';
-  const ageRange = score.start === score.end ? formatAge(score.start) + ' · A phrase for one entry' : `Ages ${score.start}–${score.end}`;
+  const canExtendDuet = state.mode === 'duet' && state.profile.currentAge < lastHistoricalAge;
+  $('duet-range').hidden = !canExtendDuet;
+  $('include-future').disabled = !canExtendDuet;
+  $('include-future').checked = state.includeFuture;
+  $('playback-title').textContent = state.mode === 'history'
+    ? (state.focus === 'full' ? 'Hear Su Shi’s full life' : 'Hear this part of Su Shi’s life')
+    : state.mode === 'personal' ? 'Listen to your own story' : 'Hear the two lives together';
+  const ageRange = score.start === score.end ? formatAge(score.start) + ' · A phrase for one entry'
+    : `Ages ${Number(score.start.toFixed(2))}–${Number(score.end.toFixed(2))}`;
   $('score-description').textContent = `${ageRange} · ${score.bars} ${score.bars === 1 ? 'bar' : 'bars'} · About ${Math.round(score.duration)} seconds`;
   renderCursor();
 }
@@ -260,7 +263,6 @@ function render() {
   if (state.focus === 'adult' && state.profile.currentAge <= 20) state.focus = 'youth';
   $('personal-name').textContent = state.profile.name;
   $('personal-description').textContent = (state.profile.kind === 'example' ? 'Example life' : 'Your life') + ' · ' + formatAge(state.profile.currentAge);
-  $('playback-title').textContent = state.mode === 'history' ? 'Hear this part of Su Shi’s life' : state.mode === 'personal' ? 'Listen to your own story' : 'Hear the two lives together';
   document.querySelectorAll('[data-mode]').forEach(button => {
     const active = button.dataset.mode === state.mode;
     button.classList.toggle('is-active', active);
@@ -274,7 +276,6 @@ function render() {
 
 function selectNode(track, id, seek = true) {
   player.pause();
-  nodeStopAge = null;
   state.selection = { track, id };
   const selected = selectedEvent();
   const domain = viewRange(state.profile, state.focus);
@@ -307,42 +308,41 @@ async function playFromHere() {
   finally { playingRequest = false; }
 }
 
-$('play-button').addEventListener('click', () => { nodeStopAge = null; playFromHere(); });
+$('play-button').addEventListener('click', playFromHere);
 $('restart-button').addEventListener('click', () => {
   player.pause();
-  nodeStopAge = null;
   state.age = score.start;
   playFromHere();
 });
 $('seek').addEventListener('input', event => {
   player.pause();
-  nodeStopAge = null;
   state.age = Number(event.target.value);
   state.cursorVisible = true;
   renderCursor();
   $('playback-status').textContent = 'Resume at ' + formatAge(state.age);
 });
 document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
-  if (state.mode === button.dataset.mode) return;
+  const next = button.dataset.mode;
+  if (state.mode === next && (next !== 'history' || state.focus === 'full')) return;
   player.pause();
-  nodeStopAge = null;
-  state.mode = button.dataset.mode;
+  state.mode = next;
+  if (next === 'history') state.focus = 'full';
   refreshScore(true);
   render();
   $('playback-status').textContent = 'Press play to start at ' + formatAge(state.age);
 }));
 $('include-future').addEventListener('change', event => {
   player.pause();
-  nodeStopAge = null;
   state.includeFuture = event.target.checked;
   if (state.includeFuture) state.focus = 'full';
   refreshScore();
   renderChart();
-  $('playback-status').textContent = state.includeFuture ? 'Su Shi’s part continues to about age 64. Yours ends with your last entry.' : 'The duet ends at your current age';
+  $('playback-status').textContent = state.includeFuture
+    ? `Su Shi’s part continues to about age ${lastHistoricalAge}. Yours ends with your last entry.`
+    : 'The duet ends at your current age';
 });
 $('tempo').addEventListener('change', event => {
   player.pause();
-  nodeStopAge = null;
   state.tempo = Number(event.target.value);
   refreshScore();
   $('playback-status').textContent = 'Sound settings updated · Resume at the current age';
@@ -351,28 +351,30 @@ for (const track of ['history', 'personal', 'harmony']) {
   $(track + '-volume').addEventListener('input', event => player.setVolume(track, Number(event.target.value)));
 }
 $('listen-node').addEventListener('click', async () => {
-  player.pause();
+  if (playingRequest) return;
   const event = selectedEvent();
+  if (!event) return;
+  player.pause();
+  referencePlayer.pause();
   const track = state.selection.track;
   state.mode = track;
   const domain = viewRange(state.profile, state.focus);
   if (event.age < domain.start || event.age > domain.end) state.focus = 'full';
-  if (event.age > state.profile.currentAge && track === 'history') state.includeFuture = true;
-  $('include-future').checked = state.includeFuture;
   refreshScore();
-  state.age = Math.max(score.start, Math.min(event.age, score.end));
+  state.age = event.age;
   state.cursorVisible = true;
-  nodeStopAge = Math.min(score.end + 0.1, event.age + 2);
   render();
-  await playFromHere();
+  playingRequest = true;
+  try { await player.play(composePassage(SU_SHI, state.profile, track, event, state.tempo), event.age); }
+  catch (error) { showToast(error.message || 'Audio could not play. Press play again to retry.'); }
+  finally { playingRequest = false; }
 });
 
 document.querySelectorAll('[data-window]').forEach(button => button.addEventListener('click', () => {
   player.pause();
-  nodeStopAge = null;
   state.focus = button.dataset.window;
   if (state.focus !== 'full') state.includeFuture = false;
-  $('include-future').checked = state.includeFuture;
+  else if (state.mode === 'duet') state.includeFuture = true;
   const domain = viewRange(state.profile, state.focus);
   const current = selectedEvent();
   if (!current || current.age < domain.start || current.age > domain.end) {
@@ -382,7 +384,7 @@ document.querySelectorAll('[data-window]').forEach(button => button.addEventList
   refreshScore(true);
   renderChart();
   renderStory();
-  $('playback-status').textContent = 'Both parts start at ' + formatAge(score.start);
+  $('playback-status').textContent = 'Press play to start at ' + formatAge(score.start);
 }));
 
 const directory = $('history-directory');

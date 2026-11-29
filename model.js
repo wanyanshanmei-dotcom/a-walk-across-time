@@ -105,13 +105,15 @@ export function makeCurve(events) {
     if (index < 0) index = points.length - 1;
     const left = points[index - 1];
     const right = points[index];
+    if (age === right.age) return right.score;
     const width = right.age - left.age;
     const t = (age - left.age) / width;
     const score = (2 * t ** 3 - 3 * t ** 2 + 1) * left.score
       + (t ** 3 - 2 * t ** 2 + t) * width * tangents[index - 1]
       + (-2 * t ** 3 + 3 * t ** 2) * right.score
       + (t ** 3 - t ** 2) * width * tangents[index];
-    return Math.max(0, Math.min(100, score));
+    const value = Number.isFinite(score) ? score : left.score + t * (right.score - left.score);
+    return Math.max(0, Math.min(100, value));
   }
   return { points, sample };
 }
@@ -124,110 +126,224 @@ export function viewRange(profile, focus = 'youth') {
 
 export function playbackRange(history, profile, mode, includeFuture, focus = 'youth') {
   const view = viewRange(profile, focus);
+  if (mode === 'history') {
+    const first = history.events[0].age;
+    const last = history.events.at(-1).age;
+    if (focus === 'full') return { start: first, end: last };
+    const end = Math.min(view.end, last);
+    return { start: Math.min(view.start, end), end };
+  }
   const first = mode === 'personal' ? profile.events[0].age : Math.min(history.events[0].age, profile.events[0].age);
   const start = focus === 'full' ? first : view.start;
   const end = includeFuture && mode !== 'personal' ? Math.max(profile.currentAge, history.events.at(-1).age) : profile.currentAge;
   return { start: Math.min(start, end), end };
 }
 
-// A shared 16-bar form makes the two curves a small composition. It is an artistic
-// translation: height sets a register, harmony and voice-leading choose the note.
-export function composeScore(history, profile, mode, includeFuture, tempo = 72, focus = 'youth') {
-  const range = playbackRange(history, profile, mode, includeFuture, focus);
-  const beat = 60 / Math.max(40, Math.min(120, tempo));
-  const point = profile.events[0];
-  const noHistoryHere = profile.currentAge < history.events[0].age;
-  if (profile.events.length === 1 && mode !== 'history' && (mode === 'personal' || noHistoryHere)
-      && point.age >= range.start && point.age <= range.end) {
-    const melody = SCALE[Math.round(point.score / 100 * 6)];
-    const notes = [
-      { track: 'personal', role: 'melody', age: point.age, time: 0, midi: melody, duration: beat * 2.8, velocity: 0.65 },
-      { track: 'harmony', role: 'cadence', age: point.age, time: 0, midi: 60, duration: beat * 3, velocity: 0.2 },
-      { track: 'harmony', role: 'bass', age: point.age, time: 0, midi: 48, duration: beat * 3, velocity: 0.25 },
-    ];
-    return { start: point.age, end: point.age, bars: 1, notes, secondsPerYear: 1, duration: beat * 4 + 2.8, melodicNotes: 1 };
+const CHORDS = [
+  [48, 55, 62, 64], [45, 52, 60, 67], [41, 48, 55, 60], [43, 50, 60, 62],
+  [48, 55, 62, 64], [45, 52, 60, 67], [43, 50, 60, 62], [48, 55, 60, 64],
+];
+const HISTORY_SCALE = [67, 69, 72, 74, 76, 79, 81, 84];
+
+function chordContains(chord, pitch) {
+  return chord.some(note => note % 12 === pitch % 12);
+}
+
+function choosePhrase(track, shape, height, chord, previous = null) {
+  const scale = track === 'personal' ? SCALE : HISTORY_SCALE;
+  const center = (track === 'personal' ? 62.5 : 69.5) + 0.105 * height;
+  let best;
+  let bestCost = Infinity;
+  for (const a of scale) for (const b of scale) for (const c of scale) {
+    if (!chordContains(chord, a) || Math.abs(a - b) > 5 || Math.abs(b - c) > 5) continue;
+    const matches = shape === 'rise' ? a < b && b < c
+      : shape === 'fall' ? a > b && b > c
+      : shape === 'peak' ? a < b && b > c
+      : shape === 'dip' ? a > b && b < c
+      : a === c && Math.abs(b - a) <= 3;
+    if (!matches) continue;
+    const distance = Math.abs((a + b + c) / 3 - center);
+    const leap = previous === null ? 0 : Math.max(0, Math.abs(a - previous) - 3) * 0.75;
+    const resolution = chordContains(chord, c) ? 0 : 2;
+    const cost = distance + leap + resolution + 0.09 * (Math.abs(a - b) + Math.abs(b - c));
+    if (cost < bestCost) {
+      best = [a, b, c];
+      bestCost = cost;
+    }
   }
-  const bars = 16;
-  const musicalLength = bars * 4 * beat;
-  const span = Math.max(0.01, range.end - range.start);
-  const secondsPerYear = musicalLength / span;
+  return best;
+}
+
+function phraseShape(curve, from, to, events) {
+  const start = curve.sample(from);
+  const end = curve.sample(to);
+  const center = (start + end) / 2;
+  // Include the actual turns between the boundary samples, however brief.
+  let turn = null;
+  let prominence = 0;
+  for (const event of events) {
+    const above = event.score - Math.max(start, end);
+    const below = Math.min(start, end) - event.score;
+    if (Math.max(above, below) > prominence) {
+      prominence = Math.max(above, below);
+      turn = event;
+    }
+  }
+  if (turn && prominence >= 4) {
+    return { shape: turn.score > center ? 'peak' : 'dip', height: (center + turn.score) / 2, turn };
+  }
+  const span = end - start;
+  return { shape: span >= 2 ? 'rise' : span <= -2 ? 'fall' : 'level', height: center, turn: null };
+}
+
+function phraseRhythm(expression, closing = false) {
+  if (expression === 'repeat') return [[0.30, 0, 0.44], [0.92, 1, 0.44], [1.62, 0, 0.44], [2.28, 1, 0.62]];
+  if (expression === 'rest') return [[0.30, 0, 0.60], [1.55, 1, 0.48], [2.16, 2, 1.04]];
+  return [[0.30, 0, 0.60], [1.07, 1, 0.60], [1.85, 2, closing ? 1.35 : 1.14]];
+}
+
+function beatsInSeconds(tempo) {
+  return 60 / Math.max(40, Math.min(120, tempo));
+}
+
+function freshScore(range, bars, beat) {
   const notes = [];
-  const chords = [
-    [48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50],
-    [48, 52, 55], [45, 48, 52], [50, 53, 57], [43, 47, 50],
-    [41, 45, 48], [48, 52, 55], [45, 48, 52], [40, 43, 47],
-    [41, 45, 48], [50, 53, 57], [43, 47, 50], [48, 52, 55],
-  ];
+  const length = bars * 4 * beat;
+  const span = range.end - range.start;
+  const secondsPerYear = span > 1e-8 ? length / span : length;
   const ageAt = time => Math.min(range.end, range.start + time / secondsPerYear);
-  const add = (track, time, midi, length, velocity, role = 'melody') => {
-    notes.push({ track, time, age: ageAt(time), midi, duration: length * beat, velocity, role });
+  const add = (track, time, midi, beats, velocity, role = 'melody', age = ageAt(time)) => {
+    notes.push({ track, time, age, midi, duration: beats * beat, velocity, role });
   };
+  function harmony(time, chord, closing) {
+    add('harmony', time, chord[0] - 12, closing ? 3.7 : 2.4, 0.32, 'bass');
+    chord.slice(1).forEach((midi, index) => add('harmony', time + (0.4 + index * 0.53) * beat,
+      midi, closing ? 2.75 : 1.55, 0.19 - index * 0.016, 'harmony'));
+  }
+  function finish() {
+    add('harmony', length, 48, 1.65, 0.24, 'cadence');
+    add('harmony', length + 0.04 * beat, 60, 1.5, 0.16, 'cadence');
+    notes.sort((a, b) => a.time - b.time);
+    return { ...range, bars, notes, secondsPerYear, duration: length + 2.8,
+      melodicNotes: notes.filter(note => note.role === 'melody').length };
+  }
+  return { add, harmony, finish, ageAt, secondsPerYear };
+}
+
+function shortPassage(track, event, phrase, beat) {
+  const chord = CHORDS[0];
+  const score = freshScore({ start: event.age, end: event.age }, 2, beat);
+  const pitches = choosePhrase(track, phrase.shape, phrase.height, chord);
+  score.harmony(0, chord, false);
+  for (const [offset, index, duration] of phraseRhythm(event.expression, true)) {
+    score.add(track, offset * beat, pitches[index], duration,
+      event.expression === 'accent' && index === 0 ? 0.76 : 0.56);
+  }
+  score.harmony(4 * beat, CHORDS.at(-1), true);
+  return score.finish();
+}
+
+export function composePassage(history, profile, track, event, tempo = 72) {
+  const events = track === 'personal' ? profile.events : (history.anchors || history.events);
+  const curve = makeCurve(events);
+  const from = Math.max(events[0].age, event.age - 1);
+  const to = Math.min(events.at(-1).age, event.age + 1);
+  const phrase = from <= event.age && to >= event.age
+    ? phraseShape(curve, from, to, events.filter(point => point.age > from && point.age < to))
+    : { shape: 'level', height: event.score };
+  phrase.height = event.score;
+  return shortPassage(track, event, phrase, beatsInSeconds(tempo));
+}
+
+// Age positions are shared in the duet. Individual phrases use the shape of a
+// whole interval, with recorded points available even between rhythmic onsets.
+export function composeScore(history, profile, mode, includeFuture, tempo = 72, focus = 'youth') {
+  let range = playbackRange(history, profile, mode, includeFuture, focus);
+  const beat = beatsInSeconds(tempo);
   const tracks = [];
   if (mode !== 'history') tracks.push({ name: 'personal', events: profile.events });
   if (mode !== 'personal') tracks.push({ name: 'history', events: history.anchors || history.events });
-  const curves = tracks.map(track => ({ ...track, curve: makeCurve(track.events), previous: null }));
+  const visible = profile.events.filter(event => event.age >= range.start && event.age <= range.end);
+  const personalOnly = mode === 'personal'
+    || (mode === 'duet' && range.end < (history.anchors || history.events)[0].age);
+  if (personalOnly && profile.events.length === 1 && visible.length) {
+    return composePassage(history, profile, 'personal', visible[0], tempo);
+  }
+  if (mode === 'personal' && visible.length) {
+    // Keep a short recording audible by letting it occupy a complete phrase.
+    const start = Math.max(range.start, profile.events[0].age);
+    const end = Math.min(range.end, profile.events.at(-1).age);
+    if (start === end) return composePassage(history, profile, 'personal', visible[0], tempo);
+    range = { start, end };
+  }
 
+  const bars = personalOnly && visible.length <= 2 ? 4 : 8;
+  const score = freshScore(range, bars, beat);
+  const curves = tracks.map(track => ({ ...track, curve: makeCurve(track.events), previous: null }));
+  let turnLedLastBar = false;
   for (let bar = 0; bar < bars; bar++) {
     const time = bar * 4 * beat;
-    const chord = chords[bar];
-    const closing = bar === 15;
-    // Quiet broken chords provide a harmonic floor rather than doubling the lines.
-    add('harmony', time, chord[0] - 12, closing ? 4.5 : 2.5, 0.36, 'bass');
-    [0, 1, 2].forEach((index, step) => add('harmony', time + (0.4 + step * 0.6) * beat,
-      chord[index] + 12, closing ? 3.8 : 1.8, closing ? 0.26 : 0.19, 'harmony'));
-    if (!closing) add('harmony', time + 2.6 * beat, chord[1] + 12, 1.25, 0.16, 'harmony');
-
-    curves.forEach(track => {
-      const other = curves.find(candidate => candidate.name !== track.name);
-      const otherPresent = other && other.curve.sample(ageAt(time + beat)) !== null;
-      const leads = mode !== 'duet' || !otherPresent || (Math.floor(bar / 2) % 2 === 0 ? track.name === 'personal' : track.name === 'history');
-      const from = ageAt(time);
-      const to = ageAt(time + 4 * beat);
-      const marked = track.events.find(event => event.age >= from && event.age < to && event.expression && event.expression !== 'flow');
-      const expression = marked?.expression || 'flow';
-      const motif = bar % 8 < 4 ? [0, 1, 2, 1] : [0, 2, 1, -1];
-      const rhythm = leads ? [0, 1, 1.75, 2.75] : [2];
-      const lengths = leads ? [0.85, 0.6, 0.85, bar % 4 === 3 ? 0.7 : 1] : [1.4];
-      if (closing) { rhythm.splice(0, rhythm.length, 0.1); lengths.splice(0, lengths.length, 3.7); }
-      if (expression === 'repeat' && leads && !closing) {
-        rhythm.splice(0, rhythm.length, 0, 0.75, 2, 2.75);
+    const closing = bar === bars - 1;
+    const chord = closing ? CHORDS.at(-1) : CHORDS[bar];
+    score.harmony(time, chord, closing);
+    const barStart = score.ageAt(time);
+    const barEnd = score.ageAt(time + 4 * beat);
+    const active = [];
+    for (const track of curves) {
+      const from = Math.max(barStart, track.events[0].age);
+      const to = Math.min(barEnd, track.events.at(-1).age);
+      if (from > to || (from === barEnd && !closing)) continue;
+      const events = track.events.filter(event => event.age >= from
+        && (event.age < barEnd || (closing && event.age <= barEnd)) && event.age <= to);
+      if (from === to && !events.length) continue;
+      const phrase = phraseShape(track.curve, from, to, events);
+      const expressed = events.filter(event => event.expression && event.expression !== 'flow');
+      const closest = expressed.reduce((best, event) => !best || Math.abs(event.age - (from + to) / 2)
+        < Math.abs(best.age - (from + to) / 2) ? event : best, null);
+      const expression = (phrase.turn?.expression !== 'flow' && phrase.turn?.expression) || closest?.expression || 'flow';
+      active.push({ track, from, to, phrase, expression });
+    }
+    if (!active.length) continue;
+    const primary = active[Math.floor(bar / 2) % active.length];
+    // Give an isolated entry or a sharp turn one full statement even in a duet.
+    const compact = active.find(part => part.from === part.track.events[0].age && part.to === part.track.events.at(-1).age);
+    const turn = turnLedLastBar ? null : active.find(part => part.phrase.turn);
+    const lead = compact || turn || primary;
+    turnLedLastBar = Boolean(lead !== primary && lead === turn);
+    const leadNotes = [];
+    for (const part of [lead, ...active.filter(part => part !== lead)]) {
+      const { track, from, to, phrase, expression } = part;
+      const pitches = choosePhrase(track.name, phrase.shape, phrase.height, chord, track.previous);
+      const leads = part === lead;
+      const rhythm = leads ? phraseRhythm(expression, closing)
+        : expression === 'rest' ? [[3.65, 2, 0.33]] : expression === 'repeat' ? [[3.18, 0, 0.30], [3.56, 0, 0.34]] : [[3.25, 2, 0.63]];
+      const start = Math.max(time, (from - range.start) * score.secondsPerYear);
+      const stop = Math.min(time + 4 * beat, (to - range.start) * score.secondsPerYear);
+      const pace = Math.min(1, Math.max(0.30, (stop - start) / (4 * beat)));
+      for (const [offset, index, duration] of rhythm) {
+        // If an interval is extremely narrow, let its motif ring as a brief grace phrase.
+        const noteTime = start + offset * beat * pace;
+        const noteAge = Math.max(from, Math.min(to, score.ageAt(noteTime)));
+        const length = duration * pace;
+        const under = leadNotes.find(note => note.time < noteTime + length * beat && note.end > noteTime);
+        const pitch = leads ? pitches[index] : chooseResponse(track.name, pitches[index], chord, under?.pitch);
+        const velocity = leads ? (expression === 'accent' && index === 0 ? 0.76 : 0.55) : 0.32;
+        score.add(track.name, noteTime, pitch, length, velocity, 'melody', noteAge);
+        if (leads) leadNotes.push({ time: noteTime, pitch, end: noteTime + length * beat });
+        track.previous = pitch;
       }
-      rhythm.forEach((offset, index) => {
-        if (expression === 'rest' && leads && index === 1) return;
-        const noteTime = time + offset * beat;
-        const age = ageAt(noteTime);
-        const value = track.curve.sample(age);
-        if (value === null) return; // Unwritten years never acquire a personal melody.
-        const center = Math.round(value / 100 * 5) + (track.name === 'history' ? 1 : 0);
-        const shape = expression === 'repeat' ? [0, 1, 0, 1] : motif;
-        const target = SCALE[Math.max(0, Math.min(SCALE.length - 1, center + (leads ? shape[index] || 0 : 0)))];
-        const chordTones = [];
-        for (let midi = 60; midi <= 81; midi++) if (chord.some(pitch => pitch % 12 === midi % 12)) chordTones.push(midi);
-        const candidates = closing ? [60, 72] : index === 0 || !leads ? chordTones : SCALE;
-        const midi = [...candidates].sort((a, b) => {
-          const cost = pitch => Math.abs(pitch - target) + (track.previous === null ? 0 : Math.max(0, Math.abs(pitch - track.previous) - 5) * 1.3);
-          return cost(a) - cost(b);
-        })[0];
-        track.previous = midi;
-        // End the melody at its actual recorded boundary; accompaniment may finish the phrase.
-        const recordedRemaining = Math.max(0.12, (track.events.at(-1).age - age) * secondsPerYear);
-        const length = Math.min(lengths[index] || 0.7, recordedRemaining / beat);
-        add(track.name, noteTime, midi, length, leads ? (expression === 'accent' && index === 0 ? 0.77 : 0.6 - index * 0.035) : 0.27);
-      });
-      // A single-point life is a valid entry, even when no grid beat lands exactly on it.
-      if (bar === 0 && track.events.length === 1) {
-        const point = track.events[0];
-        if (point.age >= range.start && point.age <= range.end) {
-          add(track.name, (point.age - range.start) * secondsPerYear, SCALE[Math.round(point.score / 100 * 6)], 1.5, 0.6);
-        }
-      }
-    });
+    }
   }
-  // A final tonic lands at the present, irrespective of the shape of the curve.
-  add('harmony', musicalLength, 48, 1.8, 0.25, 'cadence');
-  add('harmony', musicalLength, 60, 1.8, 0.18, 'cadence');
-  notes.sort((a, b) => a.time - b.time);
-  return { ...range, bars, notes, secondsPerYear, duration: musicalLength + 2.8, melodicNotes: notes.filter(note => note.role === 'melody').length };
+  return score.finish();
+}
+
+function chooseResponse(track, target, chord, leadPitch) {
+  const scale = track === 'personal' ? SCALE : HISTORY_SCALE;
+  const chordTones = scale.filter(pitch => chordContains(chord, pitch));
+  const spaced = leadPitch === undefined ? chordTones
+    : chordTones.filter(pitch => ![0, 1, 2, 10, 11].includes(Math.abs(pitch - leadPitch) % 12));
+  return (spaced.length ? spaced : chordTones).reduce((best, pitch) =>
+    Math.abs(pitch - target) < Math.abs(best - target) ? pitch : best);
 }
 
 export function composeDistribution(row) {
