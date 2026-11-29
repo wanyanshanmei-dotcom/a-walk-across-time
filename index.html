@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10171d">
+  <meta name="description" content="Trace the ups and downs of your life and hear your melody alongside Su Shi’s in an interactive work about time and reflection.">
+  <title>A Walk Across Time</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css?v=en">
+</head>
+<body>
+  <a class="skip-link" href="#experience">Enter the experience</a>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="page-shell">
+    <header class="site-header">
+      <a class="wordmark" href="./" aria-label="A Walk Across Time home">
+        <span class="wordmark-symbol" aria-hidden="true">∿</span>
+        <span>A WALK ACROSS TIME</span>
+      </a>
+      <nav aria-label="Exhibit navigation">
+        <button class="text-button" id="about-button" type="button">About the work</button>
+        <button class="text-button save-link" id="export-button" type="button">Download score <span aria-hidden="true">↗</span></button>
+      </nav>
+    </header>
+
+    <main id="experience">
+      <section class="introduction" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">A melody for two lives</p>
+          <h1 id="page-title">A Walk Across Time<span class="title-period">.</span></h1>
+          <p class="english-title">A score for two lives.</p>
+        </div>
+        <div class="intro-aside">
+          <p>Two people, the same age, different lives.<br>Trace your ups and downs and listen alongside Su Shi.</p>
+          <a class="quiet-link" href="#how-it-works">How the curves become music <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <section class="exhibit" aria-label="Life curves and music">
+        <div class="exhibit-heading">
+          <div class="legend">
+            <div class="legend-person historic-person"><span class="legend-dot"></span><span><strong>Su Shi</strong><small>1037–1101 · Historical record</small></span></div>
+            <div class="legend-person personal-person"><span class="legend-dot"></span><span><strong id="personal-name">Your melody</strong><small id="personal-description">Example life · Age 30</small></span></div>
+          </div>
+          <span class="chart-instruction" id="chart-instruction">Open a story or drag your own points up and down</span>
+        </div>
+
+        <div class="focus-toolbar">
+          <p id="focus-description">Ages 10–30 · A closer look at the years you’ve lived</p>
+          <div class="window-switch" role="group" aria-label="Choose age range">
+            <button type="button" data-window="youth" class="is-active" aria-pressed="true">Age 10 to now</button>
+            <button type="button" data-window="adult" aria-pressed="false">Age 20 to now</button>
+            <button type="button" data-window="full" aria-pressed="false">Full timeline</button>
+          </div>
+        </div>
+
+        <div class="chart-wrap" id="chart-wrap">
+          <svg id="life-chart" role="img" aria-labelledby="chart-title chart-description"></svg>
+          <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+        </div>
+        <div class="chart-caption"><span>Vertical axis · How life felt in hindsight</span><span>Su Shi’s curve reflects the artist’s interpretation. The lines connect entries.</span></div>
+        <div class="overview"><span>This chapter in the full timeline</span><svg id="overview-chart" viewBox="0 0 1000 75" role="img" aria-label="Full timeline and current view"></svg></div>
+
+        <div class="player">
+          <div class="player-main">
+            <button class="play-button" id="play-button" type="button" aria-label="Play the duet"><span id="play-icon" aria-hidden="true">▶</span></button>
+            <div class="player-context"><span id="playback-title">Hear the two lives together</span><span class="player-progress" id="playback-status" aria-live="polite">Press play · Headphones recommended</span></div>
+          </div>
+          <div class="mode-switch" role="group" aria-label="Choose a musical part">
+            <button type="button" class="mode-button is-active" data-mode="duet" aria-pressed="true">Duet</button>
+            <button type="button" class="mode-button" data-mode="history" aria-pressed="false">Su Shi</button>
+            <button type="button" class="mode-button" data-mode="personal" aria-pressed="false">You</button>
+          </div>
+          <div class="player-actions"><button class="text-button" id="restart-button" type="button" aria-label="Play from the beginning">Restart</button><button class="write-button" id="write-button" type="button">Write my story <span aria-hidden="true">＋</span></button></div>
+        </div>
+        <div class="seek-row"><label class="sr-only" for="seek">Choose playback age</label><input id="seek" type="range" min="10" max="30" step="0.1" value="10"><output id="seek-label" for="seek">Age 10</output></div>
+        <p class="score-description" id="score-description"></p>
+        <details class="sound-settings" id="sound-settings">
+          <summary>Sound settings <span aria-hidden="true">＋</span></summary>
+          <div class="sound-settings-fields">
+            <label>Tempo<select id="tempo" aria-label="Tempo"><option value="60">60 BPM · Slow</option><option value="72" selected>72 BPM · Relaxed</option><option value="90">90 BPM · Brisk</option></select></label>
+            <label>Su Shi · Soft flute<input id="history-volume" type="range" min="0" max="1" step="0.05" value="0.55"></label>
+            <label>You · Sampled piano<input id="personal-volume" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+            <label>Harmony · Accompaniment<input id="harmony-volume" type="range" min="0" max="1" step="0.05" value="0.55"></label>
+            <label class="checkbox-label"><input id="include-future" type="checkbox"><span>Continue into Su Shi’s later years</span></label>
+          </div>
+        </details>
+      </section>
+
+      <section class="story-section" aria-labelledby="story-heading">
+        <div class="history-navigation"><label for="history-directory">Su Shi’s chronology <span>35 entries</span></label><div><button class="quiet-link" id="previous-story" type="button" aria-label="Previous entry in Su Shi’s chronology">← Previous</button><select id="history-directory" aria-label="Choose an entry from Su Shi’s chronology"><option value="" disabled>Choose a historical entry</option></select><button class="quiet-link" id="next-story" type="button" aria-label="Next entry in Su Shi’s chronology">Next →</button></div></div>
+        <div class="story-meta"><span class="story-track" id="story-track">Su Shi</span><span id="story-age">About age 45</span><span id="story-year">1082 · Huangzhou</span></div>
+        <div class="story-layout">
+          <div class="story-copy"><h2 id="story-heading">A moment from early life</h2><p id="story-description"></p><p id="story-detail" class="story-detail"></p><div class="story-actions"><button class="quiet-link" id="listen-node" type="button">Listen to this passage <span aria-hidden="true">↗</span></button><span id="story-sources"></span><button class="quiet-link" id="edit-node" type="button" hidden>Edit this entry ↗</button></div></div>
+          <blockquote class="story-quote" id="story-quote"><p></p><cite></cite></blockquote>
+        </div>
+      </section>
+
+      <details class="future-reference" id="future-reference">
+        <summary><span><span class="eyebrow">Optional listening room</span><strong>How do you imagine the years ahead?</strong><small>Explore how people answered and hear the variation behind the average.</small></span><span class="reference-toggle" aria-hidden="true">＋</span></summary>
+        <div class="reference-body">
+          <p class="reference-intro">See how people of different ages in the UK answered a question about their current life satisfaction in a single survey year. Their answers offer different ways to imagine the years ahead. Your own future is yours to write.</p>
+          <div class="reference-heading"><label for="reference-age">Which age group?<select id="reference-age"></select></label><p>Mean for this age group<strong><span id="reference-mean">7.32</span><small> / 10</small></strong></p></div>
+          <div class="distribution-bar" id="distribution-bar" role="group" aria-label="Shares of responses across four life satisfaction categories"></div>
+          <div class="distribution-legend" id="distribution-legend"></div>
+          <p class="reference-quality" id="reference-quality"></p>
+          <button class="outline-button" id="listen-distribution" type="button">Listen to this group’s responses ▶</button>
+          <p class="reference-sound-note">Four pitches, from low to high, represent the four response categories. Each note’s volume changes with its category’s share.</p>
+          <div class="reference-method"><h3>How to read these figures</h3><p>Source: UK Office for National Statistics (ONS), Annual Population Survey, April 2022 to March 2023. Life satisfaction ranges from 0 (not at all satisfied) to 10 (completely satisfied). The exhibit uses published age-group totals.</p><p>The survey compares different people in a single year. Differences may reflect generation, circumstances, and other factors. The figures cannot predict how one person will move from age 30 to 70 or represent people in China. The main chart uses a separate scale for personal reflection and the artist’s interpretation of Su Shi’s life.</p><p id="reference-row"></p><p>The source groups estimates by coefficient of variation: cv1 ≤5%, cv2 5%–10%, cv3 10%–20%, and cv4 &gt;20% (unstable). These categories describe the precision of survey estimates.</p><div class="reference-links"><a href="https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing/datasets/headlineestimatesofpersonalwellbeing" target="_blank" rel="noopener noreferrer">ONS data and tables ↗</a><a href="https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing/methodologies/personalwellbeingintheukqmi" target="_blank" rel="noopener noreferrer">Measures and survey methods ↗</a></div></div>
+        </div>
+      </details>
+
+      <section class="how-it-works" id="how-it-works" aria-labelledby="rules-title">
+        <div class="rules-intro"><p class="eyebrow">Turning memories into musical phrases</p><h2 id="rules-title">How to write your score</h2><p>Start with an age you remember. The music follows your curve, and you can choose how each phrase sounds.</p></div>
+        <div class="rules-list">
+          <div><span class="rule-sign" aria-hidden="true">∿</span><div><h3>Height guides the melody</h3><p>The curve sets the register. The harmony and nearby notes determine the exact pitch. The two lives share the same beat at the same age.</p></div></div>
+          <div><span class="rule-sign" aria-hidden="true">↶</span><div><h3>One phrase answers another</h3><p>Piano and flute take turns leading across sixteen bars. Echo repeats a phrase. Accent gives its opening a clearer attack.</p></div></div>
+          <div><span class="rule-sign" aria-hidden="true">—</span><div><h3>A place to end, for now</h3><p>Rest gives the melody room to breathe. Years without entries stay silent in your part. The harmony brings the passage to a close.</p></div></div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer"><span>There are more years to write.</span><div><button class="quiet-link mobile-export" id="mobile-export" type="button">Download score ↗</button><button class="quiet-link" id="import-button" type="button">Import score ↗</button><span>Shanmei Wanyan · 2026</span></div></footer>
+  </div>
+
+  <dialog class="editor-dialog" id="editor-dialog" aria-labelledby="editor-title">
+    <div class="dialog-header"><div><p class="eyebrow">Your story, in your words</p><h2 id="editor-title">Trace the years you’ve lived</h2></div><button class="close-button" id="close-editor" type="button" aria-label="Close editor">×</button></div>
+    <div class="editor-body">
+      <div class="profile-fields"><label>What should we call you?<input id="profile-name" maxlength="30" placeholder="Me" autocomplete="off"></label><label>Current age<input id="profile-age" type="number" min="1" max="110" step="1" value="30" inputmode="numeric"></label></div>
+      <p class="field-hint">Start with one memory. Your entries stay in this browser. Download your score to take them with you.</p>
+      <div class="editor-events-heading"><h3>Your entries</h3><button class="quiet-link" id="new-event" type="button">New entry ＋</button></div>
+      <div class="event-list" id="event-list"></div>
+      <form id="event-form" novalidate>
+        <div class="event-form-heading"><span id="event-form-title">Write a new entry</span><button class="quiet-link delete-button" id="delete-event" type="button" hidden>Delete this entry</button></div>
+        <div class="event-fields"><label>Age at the time<input id="event-age" type="number" min="0" max="110" step="0.5" inputmode="decimal" placeholder="e.g. 22"></label><label>Title<input id="event-title" maxlength="60" placeholder="e.g. My first trip on my own"></label></div>
+        <label>How did that time feel in hindsight?<span class="score-value" id="score-value">Steady</span><input id="event-score" type="range" min="0" max="100" value="50"><span class="range-endpoints"><span>Hard</span><span>Good</span></span></label>
+        <label>What happened, or what would you say about it now?<textarea id="event-description" rows="3" maxlength="1000" placeholder="Write for yourself, or leave this blank."></textarea></label>
+        <label>How should this passage sound?<select id="event-expression" aria-label="How should this passage sound?"><option value="flow">Flow · Follow the curve</option><option value="repeat">Echo · Repeat the phrase</option><option value="rest">Rest · Make space for a beat</option><option value="accent">Accent · Give the note a stronger attack</option></select></label>
+        <p id="event-error" class="error-message" role="alert"></p>
+        <button class="outline-button" id="save-event" type="submit">Add this entry</button>
+      </form>
+    </div>
+    <div class="dialog-footer"><p id="profile-error" class="error-message" role="alert"></p><button class="primary-button" id="save-profile" type="button">Save and listen <span aria-hidden="true">↗</span></button></div>
+  </dialog>
+
+  <dialog class="about-dialog" id="about-dialog" aria-labelledby="about-title">
+    <div class="dialog-header"><div><p class="eyebrow">About the work</p><h2 id="about-title">A shared score across time</h2></div><button class="close-button" id="close-about" type="button" aria-label="Close about dialog">×</button></div>
+    <div class="about-body"><p>This interactive work is about looking back and listening. Trace the ups and downs of your life beside Su Shi’s chronology, then hear the two curves as music.</p><h3>How the two lines meet</h3><p>The horizontal axis shows age. The vertical axis shows how a period feels in hindsight. You interpret your own curve. Su Shi’s curve reflects the artist’s reading of historical events. Selected entries shape the curve, and smaller points open additional stories. Lines show transitions between points. Approximate ages here use the calendar year minus 1037, which differs from the traditional age reckoning in the chronology.</p><h3>How to listen to the score</h3><p>The selected age range makes sixteen four-beat bars, about 56 seconds at 72 BPM. The curve shapes the register. Motifs, chords, and the movement between musical parts determine the notes. Piano and a soft synthesized flute take turns leading above a low accompaniment, and the piece returns to the tonic chord.</p><h3>Personal entries and the future</h3><p>Your melody plays within the ages covered by your entries. Your curve stops at your current age. You can continue listening to Su Shi’s later years or explore the separate ONS survey results. The first set of personal entries is fictional.</p><h3>Historical sources and audio credits</h3><p><a href="https://fns.pdsu.edu.cn/info/1062/1655.htm" target="_blank" rel="noopener noreferrer">Pingdingshan University · A concise chronology of Su Shi (Chinese) ↗</a><br><a href="https://zh.wikisource.org/wiki/%E5%AE%8B%E5%8F%B2/%E5%8D%B7338" target="_blank" rel="noopener noreferrer">History of Song, vol. 338 · Biography of Su Shi (Chinese) ↗</a></p><p>Piano samples: Salamander Grand Piano by Alexander Holm,<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Distributed through <a href="https://github.com/Tonejs/audio/tree/master/salamander" target="_blank" rel="noopener noreferrer">the Tone.js audio library</a>. The four MP3 samples are transposed, shaped, filtered, and mixed at playback. The exhibit generates its own arrangement.</p><p>Concept, design, and implementation · Shanmei Wanyan<br>Your entries stay in this device’s browser. Downloaded scores include the entries you wrote.</p></div>
+  </dialog>
+  <input id="import-file" type="file" accept=".json,application/json" hidden>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <noscript><p class="noscript-message">Enable JavaScript to edit your life curve and play the music.</p></noscript>
+  <script type="module" src="./app.js?v=en"></script>
+</body>
+</html>
