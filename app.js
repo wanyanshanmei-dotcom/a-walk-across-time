@@ -32,12 +32,12 @@ const player = new LifePlayer(age => {
 }, status => {
   $('play-icon').textContent = status === 'playing' ? 'Ⅱ' : '▶';
   if (status === 'loading') $('playback-status').textContent = 'Loading piano samples…';
-  $('play-button').setAttribute('aria-label', status === 'playing' ? 'Pause playback' : 'Play the score');
-  if (status === 'paused' && state.cursorVisible) $('playback-status').textContent = 'Paused at ' + formatAge(state.age) + ' · Resume here';
-  if (status === 'ended') $('playback-status').textContent = 'This passage ends here, for now';
+  $('play-button').setAttribute('aria-label', status === 'playing' ? 'Pause playback' : 'Play score');
+  if (status === 'paused' && state.cursorVisible) $('playback-status').textContent = 'Paused';
+  if (status === 'ended') $('playback-status').textContent = 'Finished';
 });
 const referencePlayer = new LifePlayer(() => {}, status => {
-  $('listen-distribution').textContent = status === 'playing' ? 'Pause this passage Ⅱ' : status === 'loading' ? 'Loading sounds…' : 'Listen to this group’s responses ▶';
+  $('listen-distribution').textContent = status === 'playing' ? 'Pause playback' : status === 'loading' ? 'Loading sounds…' : 'Listen to this group’s responses';
 });
 
 function loadProfile() {
@@ -89,9 +89,6 @@ function refreshScore(resetAge = false) {
   $('duet-range').hidden = !canExtendDuet;
   $('include-future').disabled = !canExtendDuet;
   $('include-future').checked = state.includeFuture;
-  $('playback-title').textContent = state.mode === 'history'
-    ? (state.focus === 'full' ? 'Hear Su Shi’s full life' : 'Hear this part of Su Shi’s life')
-    : state.mode === 'personal' ? 'Listen to your own story' : 'Hear the two lives together';
   const ageRange = score.start === score.end ? formatAge(score.start) + ' · A phrase for one entry'
     : `Ages ${Number(score.start.toFixed(2))}–${Number(score.end.toFixed(2))}`;
   $('score-description').textContent = `${ageRange} · ${score.bars} ${score.bars === 1 ? 'bar' : 'bars'} · About ${Math.round(score.duration)} seconds`;
@@ -136,7 +133,7 @@ function renderChart() {
       return `<g class="chart-node" role="button" tabindex="0" data-track="${track}" data-id="${escapeText(event.id)}" aria-label="${escapeText(name + ', ' + formatAge(event.age) + ', ' + event.title)}" transform="translate(${x(event.age)},${y(value)})">
         <circle r="14" fill="transparent"/>
         ${selected ? `<circle r="9" fill="${color}" opacity=".13"/><circle r="14" stroke="${color}" stroke-width=".7" fill="none" opacity=".35"/>` : ''}
-        <circle r="${selected ? 4.3 : track === 'history' && !event.anchor ? 2 : 3}" fill="${selected ? color : '#10171d'}" stroke="${color}" stroke-width="1.4"/>
+        <circle r="${selected ? 4.3 : track === 'history' && !event.anchor ? 2 : 3}" fill="${selected ? color : '#000'}" stroke="${color}" stroke-width="1.4"/>
       </g>`;
     }).join('');
   }
@@ -151,55 +148,31 @@ function renderChart() {
   const futureWidth = width - margin.right - nowX;
   const historyPath = curvePath(historyCurve);
   const personalPath = curvePath(personalCurve);
-  const selected = selectedEvent();
-  const selectedColor = state.selection.track === 'history' ? '#dcb879' : '#9dc7b9';
-  const selectedValue = selected && (state.selection.track === 'history' ? historyCurve.sample(selected.age) : selected.score);
-  const selectedLabel = selected && selected.age >= minAge && selected.age <= maxAge ? `<text x="${Math.max(margin.left + 30, Math.min(width - margin.right - 100, x(selected.age) + 12))}" y="${Math.max(20, y(selectedValue) - 18)}" fill="${selectedColor}" font-size="11">${escapeText(state.selection.track === 'history' ? selected.place : selected.title.slice(0, 12))}</text>` : '';
   chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
   chart.setAttribute('role', 'group');
   chart.innerHTML = `<title id="chart-title">Two lives on one age-aligned score</title><desc id="chart-description">Gold shows Su Shi’s timeline and teal shows yours. Select a point to open its story. Drag your points up or down, or use the editor.</desc>
-    <defs><filter id="line-glow" x="-25%" y="-40%" width="150%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter><linearGradient id="history-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dcb879" stop-opacity=".035"/><stop offset="100%" stop-color="#dcb879" stop-opacity="0"/></linearGradient></defs>
-    <rect x="${nowX}" y="${margin.top}" width="${Math.max(0, futureWidth)}" height="${plotHeight}" fill="#c3d5ce" opacity=".012"/>
     ${yTicks}
     <line x1="${margin.left}" x2="${width - margin.right}" y1="${y(0)}" y2="${y(0)}" stroke="#889997" stroke-opacity=".22"/>
     ${xTicks.join('')}
     <text x="${width - margin.right}" y="${height - 12}" fill="#8c999b" font-size="10" text-anchor="end" transform="translate(0,-18)">Age</text>
-    <line x1="${nowX}" x2="${nowX}" y1="${margin.top + 10}" y2="${y(0)}" stroke="#9dc7b9" stroke-opacity=".2" stroke-dasharray="2 5"/>
-    <text x="${Math.min(nowX + 8, width - margin.right - 50)}" y="${margin.top}" fill="#9dc7b9" opacity=".75" font-size="10">Now · ${state.profile.currentAge}</text>
-    ${futureWidth > 155 ? `<text x="${nowX + futureWidth * .57}" y="${margin.top + 27}" text-anchor="middle" fill="#77858a" font-size="11" letter-spacing="1.5">Years ahead</text>` : ''}
-    <path d="${historyPath}" fill="none" stroke="#dcb879" stroke-width="5" opacity=".22" filter="url(#line-glow)" pointer-events="none"/>
-    <path d="${historyPath}" fill="none" stroke="#dcb879" stroke-width="1.6" opacity=".85" pointer-events="none"/>
-    <path d="${personalPath}" fill="none" stroke="#9dc7b9" stroke-width="5" opacity=".22" filter="url(#line-glow)" pointer-events="none"/>
+    ${futureWidth > 75 ? `<line x1="${nowX}" x2="${nowX}" y1="${margin.top + 10}" y2="${y(0)}" stroke="#9dc7b9" stroke-opacity=".35" stroke-dasharray="2 5"/>
+    <text x="${nowX + 8}" y="${margin.top}" fill="#9dc7b9" font-size="10">Now · ${state.profile.currentAge}</text>` : ''}
+    <path d="${historyPath}" fill="none" stroke="#dcb879" stroke-width="1.8" pointer-events="none"/>
     <path d="${personalPath}" fill="none" stroke="#9dc7b9" stroke-width="1.8" pointer-events="none"/>
     <g id="playback-cursor" pointer-events="none" hidden><line id="cursor-line" y1="${margin.top + 12}" y2="${y(0)}" stroke="#e4e8dc" stroke-width=".8" opacity=".38"/><circle id="cursor-history" r="4.5" fill="#f1d5a0"/><circle id="cursor-personal" r="4.5" fill="#c2e6d5"/></g>
     ${nodes(SU_SHI.events, 'history', '#dcb879')}
-    ${nodes(state.profile.events, 'personal', '#9dc7b9')}
-    ${selectedLabel}`;
+    ${nodes(state.profile.events, 'personal', '#9dc7b9')}`;
   renderCursor();
-  renderOverview();
+  renderWindowControls();
 }
 
-function renderOverview() {
-  const max = Math.max(70, Math.ceil(state.profile.currentAge / 10) * 10);
-  const domain = viewRange(state.profile, state.focus);
-  const width = $('overview-chart').clientWidth;
-  const lineWidth = Math.max(1, width - 20);
-  $('overview-chart').setAttribute('viewBox', `0 0 ${width} 75`);
-  const path = events => {
-    const curve = makeCurve(events);
-    return Array.from({ length: 201 }, (_, i) => {
-      const age = curve.points[0].age + (curve.points.at(-1).age - curve.points[0].age) * i / 200;
-      return `${i ? 'L' : 'M'}${(10 + age / max * lineWidth).toFixed(2)},${(48 - curve.sample(age) / 100 * 34).toFixed(2)}`;
-    }).join(' ');
-  };
-  $('overview-chart').innerHTML = `<title>Current view within the full timeline</title><rect x="${10 + domain.start / max * lineWidth}" y="5" width="${(domain.end - domain.start) / max * lineWidth}" height="49" rx="4" fill="#9dc7b9" fill-opacity=".07" stroke="#9dc7b9" stroke-opacity=".35"/><path d="${path(SU_SHI.anchors)}" stroke="#dcb879"/><path d="${path(state.profile.events)}" stroke="#9dc7b9"/><text x="10" y="69">0</text><text x="${width - 10}" y="69" text-anchor="end">${max}</text>`;
-  $('focus-description').textContent = `Ages ${domain.start}–${domain.end} · ${state.focus === 'full' ? 'Full view' : 'A closer look at the years you’ve lived'}`;
+function renderWindowControls() {
   document.querySelectorAll('[data-window]').forEach(button => {
     const active = button.dataset.window === state.focus;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', active);
     button.disabled = button.dataset.window === 'adult' && state.profile.currentAge <= 20;
-    if (button.dataset.window === 'youth') button.textContent = state.profile.currentAge <= 10 ? 'Birth to now' : 'Age 10 to now';
+    if (button.dataset.window === 'youth') button.textContent = state.profile.currentAge <= 10 ? 'Birth to now' : '10 to now';
   });
 }
 
@@ -207,7 +180,8 @@ function renderCursor() {
   $('seek').value = state.age;
   $('seek-label').textContent = formatAge(state.age);
   if (player.state === 'playing') {
-    $('playback-status').textContent = 'Playing · ' + formatAge(state.age) + ' · ' + (state.mode === 'duet' ? 'Duet' : state.mode === 'history' ? 'Su Shi solo' : 'Your solo');
+    const status = state.mode === 'duet' ? 'Playing duet' : state.mode === 'history' ? 'Playing Su Shi solo' : 'Playing your solo';
+    if ($('playback-status').textContent !== status) $('playback-status').textContent = status;
   }
   const cursor = $('playback-cursor');
   if (!cursor || !geometry) return;
@@ -261,8 +235,9 @@ function renderStory() {
 
 function render() {
   if (state.focus === 'adult' && state.profile.currentAge <= 20) state.focus = 'youth';
-  $('personal-name').textContent = state.profile.name;
-  $('personal-description').textContent = (state.profile.kind === 'example' ? 'Example life' : 'Your life') + ' · ' + formatAge(state.profile.currentAge);
+  const isExample = state.profile.kind === 'example';
+  $('personal-name').textContent = isExample ? 'Example life' : state.profile.name;
+  $('personal-description').textContent = (isExample ? 'Fictional · ' : '') + formatAge(state.profile.currentAge);
   document.querySelectorAll('[data-mode]').forEach(button => {
     const active = button.dataset.mode === state.mode;
     button.classList.toggle('is-active', active);
@@ -291,8 +266,8 @@ function selectNode(track, id, seek = true) {
   if (selected.age > score.end || selected.age < score.start) {
     state.cursorVisible = false;
     renderCursor();
-    $('playback-status').textContent = formatAge(selected.age) + ' · Select Listen to this passage';
-  } else $('playback-status').textContent = 'Stopped at ' + formatAge(state.age) + ' · You can listen from here';
+    $('playback-status').textContent = formatAge(selected.age) + ' · Passage available';
+  } else $('playback-status').textContent = 'Ready';
 }
 
 async function playFromHere() {
@@ -319,7 +294,7 @@ $('seek').addEventListener('input', event => {
   state.age = Number(event.target.value);
   state.cursorVisible = true;
   renderCursor();
-  $('playback-status').textContent = 'Resume at ' + formatAge(state.age);
+  $('playback-status').textContent = 'Ready';
 });
 document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
   const next = button.dataset.mode;
@@ -329,7 +304,7 @@ document.querySelectorAll('[data-mode]').forEach(button => button.addEventListen
   if (next === 'history') state.focus = 'full';
   refreshScore(true);
   render();
-  $('playback-status').textContent = 'Press play to start at ' + formatAge(state.age);
+  $('playback-status').textContent = '';
 }));
 $('include-future').addEventListener('change', event => {
   player.pause();
@@ -345,7 +320,7 @@ $('tempo').addEventListener('change', event => {
   player.pause();
   state.tempo = Number(event.target.value);
   refreshScore();
-  $('playback-status').textContent = 'Sound settings updated · Resume at the current age';
+  $('playback-status').textContent = 'Settings updated';
 });
 for (const track of ['history', 'personal', 'harmony']) {
   $(track + '-volume').addEventListener('input', event => player.setVolume(track, Number(event.target.value)));
@@ -384,7 +359,7 @@ document.querySelectorAll('[data-window]').forEach(button => button.addEventList
   refreshScore(true);
   renderChart();
   renderStory();
-  $('playback-status').textContent = 'Press play to start at ' + formatAge(score.start);
+  $('playback-status').textContent = '';
 }));
 
 const directory = $('history-directory');
@@ -656,7 +631,6 @@ function exportProfile() {
   showToast('Score downloaded. Use Import score to keep editing it later.');
 }
 $('export-button').addEventListener('click', exportProfile);
-$('mobile-export').addEventListener('click', exportProfile);
 $('import-button').addEventListener('click', () => $('import-file').click());
 $('import-file').addEventListener('change', async event => {
   const file = event.target.files[0];
@@ -680,7 +654,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) referencePlayer.pause();
   if (document.hidden && player.state === 'playing') {
     player.pause();
-    $('playback-status').textContent = 'Paused · Resume here when you return';
+    $('playback-status').textContent = 'Paused';
   }
 });
 new ResizeObserver(() => renderChart()).observe($('chart-wrap'));
