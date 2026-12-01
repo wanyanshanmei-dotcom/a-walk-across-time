@@ -20,18 +20,12 @@ export function normalizeProfile(raw) {
   }
   const name = typeof raw.name === 'string' ? raw.name.trim() : '';
   if (name.length > 30) throw new Error('Use a name of 30 characters or fewer.');
-  const currentAge = raw.currentAge;
-  if (!Number.isInteger(currentAge) || currentAge < 1 || currentAge > 110) {
-    throw new Error('Enter a whole number between 1 and 110 for your current age.');
-  }
-  if (!raw.events.length || raw.events.length > 120) {
-    throw new Error('Add between 1 and 120 entries. You can start with a single experience.');
-  }
+  if (raw.events.length > 120) throw new Error('A story can hold up to 120 entries.');
   const ages = new Set();
   const events = raw.events.map((event, index) => {
     if (!event || typeof event !== 'object') throw new Error('One of the entries is incomplete.');
-    if (!Number.isFinite(event.age) || event.age < 0 || event.age > currentAge) {
-      throw new Error('Each entry’s age must be between birth and your current age.');
+    if (!Number.isFinite(event.age) || event.age < 0 || event.age > 110) {
+      throw new Error('Each entry’s age must be between 0 and 110.');
     }
     if (ages.has(event.age)) throw new Error('Combine experiences at the same age in one entry, or use a half-year to distinguish them.');
     ages.add(event.age);
@@ -59,7 +53,9 @@ export function normalizeProfile(raw) {
     }
     ids.add(event.id);
   });
-  return { name: name || 'Me', currentAge, kind: raw.kind === 'example' ? 'example' : 'personal', events };
+  // The score ends at the latest entry. Keep the version 1 field for existing saved scores.
+  const currentAge = events.at(-1)?.age ?? 0;
+  return { name: name || 'Me', currentAge, kind: raw.kind === 'example' && events.length ? 'example' : 'personal', events };
 }
 
 export function serializeProfile(profile) {
@@ -121,7 +117,7 @@ export function makeCurve(events) {
 export function viewRange(profile, focus = 'youth') {
   if (focus === 'full') return { start: 0, end: Math.max(70, Math.ceil(profile.currentAge / 10) * 10) };
   const start = focus === 'adult' && profile.currentAge > 20 ? 20 : profile.currentAge > 10 ? 10 : 0;
-  return { start, end: profile.currentAge };
+  return { start, end: Math.max(1, profile.currentAge) };
 }
 
 export function playbackRange(history, profile, mode, includeFuture, focus = 'youth') {
@@ -133,7 +129,8 @@ export function playbackRange(history, profile, mode, includeFuture, focus = 'yo
     const end = Math.min(view.end, last);
     return { start: Math.min(view.start, end), end };
   }
-  const first = mode === 'personal' ? profile.events[0].age : Math.min(history.events[0].age, profile.events[0].age);
+  const firstPersonal = profile.events[0]?.age ?? profile.currentAge;
+  const first = mode === 'personal' ? firstPersonal : Math.min(history.events[0].age, firstPersonal);
   const start = focus === 'full' ? first : view.start;
   const end = includeFuture && mode !== 'personal' ? Math.max(profile.currentAge, history.events.at(-1).age) : profile.currentAge;
   return { start: Math.min(start, end), end };
@@ -261,7 +258,7 @@ export function composeScore(history, profile, mode, includeFuture, tempo = 72, 
   let range = playbackRange(history, profile, mode, includeFuture, focus);
   const beat = beatsInSeconds(tempo);
   const tracks = [];
-  if (mode !== 'history') tracks.push({ name: 'personal', events: profile.events });
+  if (mode !== 'history' && profile.events.length) tracks.push({ name: 'personal', events: profile.events });
   if (mode !== 'personal') tracks.push({ name: 'history', events: history.anchors || history.events });
   const visible = profile.events.filter(event => event.age >= range.start && event.age <= range.end);
   const personalOnly = mode === 'personal'

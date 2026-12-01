@@ -1,15 +1,18 @@
 import { SU_SHI, EXAMPLE_PROFILE, EXPRESSION_NAMES } from './data.js?v=en';
 import { WELLBEING } from './stats-data.js?v=en';
-import { clone, scoreLabel, normalizeProfile, serializeProfile, parseProfile, makeCurve, composeScore, composePassage, composeDistribution, viewRange, STORAGE_KEY } from './model.js?v=solo-range';
+import { clone, scoreLabel, normalizeProfile, serializeProfile, parseProfile, makeCurve, composeScore, composePassage, composeDistribution, viewRange, STORAGE_KEY } from './model.js?v=story-editor';
 import { LifePlayer } from './audio.js?v=en';
 
 const $ = id => document.getElementById(id);
 const chart = $('life-chart');
 const editor = $('editor-dialog');
-const about = $('about-dialog');
 const lastHistoricalAge = SU_SHI.events.at(-1).age;
+const initialProfile = loadProfile();
 const state = {
-  profile: loadProfile(), mode: 'duet', includeFuture: false, tempo: 72, focus: 'youth',
+  profile: initialProfile,
+  mode: initialProfile.events.length ? 'duet' : 'history',
+  includeFuture: false, tempo: 72,
+  focus: initialProfile.events.length ? 'youth' : 'full',
   selection: { track: 'history', id: 'su-1061' }, age: 10, cursorVisible: false,
 };
 const initialDomain = viewRange(state.profile, state.focus);
@@ -113,6 +116,7 @@ function renderChart() {
   geometry.personalCurve = personalCurve;
 
   function curvePath(curve) {
+    if (!curve.points.length) return '';
     const points = [];
     const first = Math.max(minAge, curve.points[0].age);
     const last = Math.min(maxAge, curve.points.at(-1).age);
@@ -144,8 +148,8 @@ function renderChart() {
     xTicks.push(`<line x1="${x(age)}" y1="${y(0)}" x2="${x(age)}" y2="${y(0) + 5}" stroke="#5c686c" opacity=".5"/><text x="${x(age)}" y="${height - 12}" text-anchor="middle" fill="#8c999b" font-size="10">${age}</text>`);
   }
   const yTicks = [{ score: 90, label: 'Good' }, { score: 50, label: 'Steady' }, { score: 10, label: 'Hard' }].map(tick => `<line x1="${margin.left}" x2="${width - margin.right}" y1="${y(tick.score)}" y2="${y(tick.score)}" stroke="#889997" stroke-opacity="${tick.score === 50 ? '.19' : '.08'}"/><text x="${margin.left - 12}" y="${y(tick.score) + 3}" text-anchor="end" fill="#8c999b" font-size="10">${tick.label}</text>`).join('');
-  const nowX = x(state.profile.currentAge);
-  const futureWidth = width - margin.right - nowX;
+  const latestX = x(state.profile.currentAge);
+  const futureWidth = width - margin.right - latestX;
   const historyPath = curvePath(historyCurve);
   const personalPath = curvePath(personalCurve);
   chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -155,8 +159,8 @@ function renderChart() {
     <line x1="${margin.left}" x2="${width - margin.right}" y1="${y(0)}" y2="${y(0)}" stroke="#889997" stroke-opacity=".22"/>
     ${xTicks.join('')}
     <text x="${width - margin.right}" y="${height - 12}" fill="#8c999b" font-size="10" text-anchor="end" transform="translate(0,-18)">Age</text>
-    ${futureWidth > 75 ? `<line x1="${nowX}" x2="${nowX}" y1="${margin.top + 10}" y2="${y(0)}" stroke="#9dc7b9" stroke-opacity=".35" stroke-dasharray="2 5"/>
-    <text x="${nowX + 8}" y="${margin.top}" fill="#9dc7b9" font-size="10">Now · ${state.profile.currentAge}</text>` : ''}
+    ${state.profile.events.length && futureWidth > 100 ? `<line x1="${latestX}" x2="${latestX}" y1="${margin.top + 10}" y2="${y(0)}" stroke="#9dc7b9" stroke-opacity=".35" stroke-dasharray="2 5"/>
+    <text x="${latestX + 8}" y="${margin.top}" fill="#9dc7b9" font-size="10">Latest entry · ${formatAge(state.profile.currentAge)}</text>` : ''}
     <path d="${historyPath}" fill="none" stroke="#dcb879" stroke-width="1.8" pointer-events="none"/>
     <path d="${personalPath}" fill="none" stroke="#9dc7b9" stroke-width="1.8" pointer-events="none"/>
     <g id="playback-cursor" pointer-events="none" hidden><line id="cursor-line" y1="${margin.top + 12}" y2="${y(0)}" stroke="#e4e8dc" stroke-width=".8" opacity=".38"/><circle id="cursor-history" r="4.5" fill="#f1d5a0"/><circle id="cursor-personal" r="4.5" fill="#c2e6d5"/></g>
@@ -171,8 +175,9 @@ function renderWindowControls() {
     const active = button.dataset.window === state.focus;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', active);
-    button.disabled = button.dataset.window === 'adult' && state.profile.currentAge <= 20;
-    if (button.dataset.window === 'youth') button.textContent = state.profile.currentAge <= 10 ? 'Birth to now' : '10 to now';
+    button.disabled = (button.dataset.window !== 'full' && !state.profile.events.length)
+      || (button.dataset.window === 'adult' && state.profile.currentAge <= 20);
+    if (button.dataset.window === 'youth') button.textContent = state.profile.currentAge <= 10 ? 'Birth to latest' : '10 to latest';
   });
 }
 
@@ -208,9 +213,12 @@ function renderStory() {
   $('story-track').textContent = historical ? 'Su Shi' : state.profile.name;
   $('story-track').style.color = historical ? 'var(--gold)' : 'var(--jade)';
   $('story-age').textContent = historical ? 'About age ' + event.age : formatAge(event.age);
-  $('story-year').textContent = historical ? event.year + ' · ' + event.place : EXPRESSION_NAMES[event.expression] + (state.profile.kind === 'example' ? ' · Fictional example' : ' · Your entry');
+  $('story-year').textContent = historical ? event.year + ' · ' + event.place
+    : state.profile.kind === 'example' ? EXPRESSION_NAMES[event.expression] + ' · Fictional example'
+    : `${event.score}/100 · ${scoreLabel(event.score)}`;
   $('story-heading').textContent = event.title;
-  $('story-description').textContent = historical ? event.facts[0] : event.description || 'You placed this point on the curve. You can add words to it whenever you’re ready.';
+  $('story-description').textContent = historical ? event.facts[0] : event.description;
+  $('story-description').hidden = !historical && !event.description;
   $('story-detail').textContent = historical ? event.facts.slice(1).join(' ') : '';
   $('story-detail').hidden = !historical;
   $('history-directory').value = historical ? event.id : '';
@@ -236,12 +244,14 @@ function renderStory() {
 function render() {
   if (state.focus === 'adult' && state.profile.currentAge <= 20) state.focus = 'youth';
   const isExample = state.profile.kind === 'example';
+  const hasEntries = state.profile.events.length > 0;
   $('personal-name').textContent = isExample ? 'Example life' : state.profile.name;
-  $('personal-description').textContent = (isExample ? 'Fictional · ' : '') + formatAge(state.profile.currentAge);
+  $('personal-description').textContent = hasEntries ? (isExample ? 'Fictional · ' : 'Latest entry · ') + formatAge(state.profile.currentAge) : '';
   document.querySelectorAll('[data-mode]').forEach(button => {
     const active = button.dataset.mode === state.mode;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', active);
+    button.disabled = !hasEntries && button.dataset.mode !== 'history';
   });
   refreshScore();
   renderChart();
@@ -314,7 +324,7 @@ $('include-future').addEventListener('change', event => {
   renderChart();
   $('playback-status').textContent = state.includeFuture
     ? `Su Shi’s part continues to about age ${lastHistoricalAge}. Yours ends with your last entry.`
-    : 'The duet ends at your current age';
+    : 'The duet ends at your latest entry.';
 });
 $('tempo').addEventListener('change', event => {
   player.pause();
@@ -499,38 +509,42 @@ function openEditor(eventId = null) {
   player.pause();
   referencePlayer.pause();
   draft = state.profile.kind === 'example' && !eventId
-    ? { name: 'Me', currentAge: state.profile.currentAge, kind: 'personal', events: [] }
+    ? { name: '', events: [] }
     : clone(state.profile);
-  draft.kind = 'personal';
   $('profile-name').value = draft.name;
-  $('profile-age').value = draft.currentAge;
-  $('profile-error').textContent = '';
-  $('event-error').textContent = '';
+  $('editor-status').textContent = '';
+  $('saved-entries').open = false;
   showEvent(eventId);
   renderDraftEvents();
   editor.showModal();
+  (eventId ? $('event-age') : $('profile-name')).focus();
 }
 
 function renderDraftEvents() {
-  $('event-list').replaceChildren();
-  if (!draft.events.length) {
-    const empty = document.createElement('p');
-    empty.className = 'empty-events';
-    empty.textContent = 'Start with an age you remember.';
-    $('event-list').append(empty);
-    return;
-  }
-  [...draft.events].sort((a, b) => a.age - b.age).forEach(event => {
+  const list = $('event-list');
+  list.replaceChildren();
+  $('saved-entries').hidden = !draft.events.length;
+  $('editor-listen').hidden = !draft.events.length;
+  $('event-count').textContent = String(draft.events.length);
+  draft.events.forEach(event => {
+    const row = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = formatAge(event.age) + ' · ' + event.title;
+    const title = document.createElement('span');
+    title.textContent = formatAge(event.age) + (event.title === 'Untitled entry' ? '' : ' · ' + event.title);
+    const rating = document.createElement('span');
+    rating.className = 'entry-rating';
+    rating.textContent = `${event.score}/100`;
+    button.append(title, rating);
     button.setAttribute('aria-pressed', event.id === editingId);
     button.addEventListener('click', () => {
       if (eventDirty && !commitEvent()) return;
       showEvent(event.id);
       renderDraftEvents();
+      $('event-age').focus();
     });
-    $('event-list').append(button);
+    row.append(button);
+    list.append(row);
   });
 }
 
@@ -538,25 +552,70 @@ function showEvent(id) {
   editingId = id;
   const event = draft.events.find(item => item.id === id);
   $('event-age').value = event?.age ?? '';
-  $('event-title').value = event?.title ?? '';
+  $('event-title').value = event?.title && event.title !== 'Untitled entry' ? event.title : '';
   $('event-score').value = event?.score ?? 50;
   $('event-description').value = event?.description ?? '';
-  $('event-expression').value = event?.expression ?? 'flow';
-  $('score-value').textContent = scoreLabel(Number($('event-score').value));
+  $('entry-notes').open = false;
+  updateScoreLabel();
+  $('new-event').hidden = !event;
   $('delete-event').hidden = !event;
   $('event-form-title').textContent = event ? 'Edit this entry' : 'Write a new entry';
-  $('save-event').textContent = event ? 'Update this entry' : 'Add this entry';
   $('event-error').textContent = '';
   eventDirty = false;
 }
 
+function updateScoreLabel() {
+  const field = $('event-score');
+  const label = scoreLabel(Number(field.value));
+  $('score-value').textContent = `${field.value} · ${label}`;
+  field.setAttribute('aria-valuetext', `${field.value} out of 100. ${label}.`);
+}
+
+function applyProfile(next, entryId) {
+  const previousHadEntries = state.profile.events.length > 0;
+  state.profile = next;
+  if (!next.events.length) {
+    state.mode = 'history';
+    state.focus = 'full';
+    state.includeFuture = false;
+    state.selection = { track: 'history', id: 'su-1061' };
+  } else {
+    const entry = next.events.find(event => event.id === entryId) ?? next.events[0];
+    state.selection = { track: 'personal', id: entry.id };
+    if (!previousHadEntries) {
+      state.mode = 'duet';
+      state.focus = 'youth';
+    }
+    const range = viewRange(next, state.focus);
+    if (entry.age < range.start || entry.age > range.end) state.focus = 'full';
+  }
+  state.cursorVisible = false;
+  refreshScore(true);
+  render();
+  $('playback-status').textContent = '';
+  return storeProfile();
+}
+
+function saveStory(events, entryId, message) {
+  try {
+    const next = normalizeProfile({ name: $('profile-name').value, kind: 'personal', events });
+    const saved = applyProfile(next, entryId);
+    draft = next;
+    $('editor-status').textContent = saved ? message : 'Browser storage is unavailable. Download your score to keep a copy.';
+    return true;
+  } catch (error) {
+    $('event-error').textContent = error.message;
+    return false;
+  }
+}
+
 function commitEvent() {
   $('event-error').textContent = '';
-  const currentAge = Number($('profile-age').value);
   const ageText = $('event-age').value.trim();
   const age = Number(ageText);
-  if (!ageText || !Number.isFinite(age) || age < 0 || age > currentAge) {
-    $('event-error').textContent = 'Enter an age between birth and your current age.';
+  if (!ageText || !Number.isFinite(age) || age < 0 || age > 110) {
+    $('event-error').textContent = 'Enter an age between 0 and 110.';
+    $('event-age').focus();
     return false;
   }
   if (draft.events.some(event => event.age === age && event.id !== editingId)) {
@@ -566,18 +625,11 @@ function commitEvent() {
   const id = editingId || (crypto.randomUUID ? crypto.randomUUID() : 'event-' + Date.now());
   const event = {
     id, age, score: Number($('event-score').value),
-    title: $('event-title').value.trim() || 'Untitled entry',
+    title: $('event-title').value.trim(),
     description: $('event-description').value.trim(),
-    expression: $('event-expression').value,
+    expression: draft.events.find(entry => entry.id === id)?.expression ?? 'flow',
   };
-  const index = draft.events.findIndex(item => item.id === id);
-  if (index < 0) draft.events.push(event);
-  else draft.events[index] = event;
-  editingId = id;
-  eventDirty = false;
-  renderDraftEvents();
-  showEvent(id);
-  return true;
+  return saveStory([...draft.events.filter(entry => entry.id !== id), event], id, 'Entry saved.');
 }
 
 $('write-button').addEventListener('click', () => openEditor());
@@ -589,35 +641,34 @@ $('new-event').addEventListener('click', () => {
   renderDraftEvents();
   $('event-age').focus();
 });
-$('event-form').addEventListener('input', () => { eventDirty = true; });
-$('event-score').addEventListener('input', event => { $('score-value').textContent = scoreLabel(Number(event.target.value)); });
+$('event-form').addEventListener('input', () => {
+  eventDirty = true;
+  $('editor-status').textContent = '';
+});
+$('event-score').addEventListener('input', updateScoreLabel);
 $('event-form').addEventListener('submit', event => {
   event.preventDefault();
-  if (commitEvent()) showToast('Entry added to your draft. Select Save and listen when you’re ready.');
-});
-$('delete-event').addEventListener('click', () => {
-  draft.events = draft.events.filter(event => event.id !== editingId);
+  if (!commitEvent()) return;
   showEvent(null);
   renderDraftEvents();
+  $('event-age').focus();
 });
-$('save-profile').addEventListener('click', () => {
-  $('profile-error').textContent = '';
+$('delete-event').addEventListener('click', () => {
+  if (!saveStory(draft.events.filter(event => event.id !== editingId), undefined, 'Entry deleted.')) return;
+  showEvent(null);
+  renderDraftEvents();
+  $('event-age').focus();
+});
+$('listen-profile').addEventListener('click', () => {
   if (eventDirty && !commitEvent()) return;
-  try {
-    const next = normalizeProfile({ ...draft, name: $('profile-name').value, currentAge: Number($('profile-age').value) });
-    state.profile = next;
-    state.selection = { track: 'personal', id: next.events[0].id };
-    state.cursorVisible = false;
-    refreshScore(true);
-    render();
-    const saved = storeProfile();
-    editor.close();
-    if (saved) showToast('Your timeline is saved. You can listen to it now.');
-  } catch (error) { $('profile-error').textContent = error.message; }
+  if ($('profile-name').value.trim() !== draft.name && !saveStory(draft.events, editingId, 'Name saved.')) return;
+  editor.close();
+  state.mode = 'duet';
+  refreshScore(true);
+  render();
+  playFromHere();
 });
 
-$('about-button').addEventListener('click', () => { player.pause(); about.showModal(); });
-$('close-about').addEventListener('click', () => about.close());
 function exportProfile() {
   const blob = new Blob([serializeProfile(state.profile)], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -639,12 +690,7 @@ $('import-file').addEventListener('change', async event => {
     if (file.size > 250000) throw new Error('This file is too large. Choose a score downloaded from this exhibit.');
     const next = parseProfile(await file.text());
     player.pause();
-    state.profile = next;
-    state.selection = { track: 'personal', id: next.events[0].id };
-    state.cursorVisible = false;
-    refreshScore(true);
-    render();
-    const saved = storeProfile();
+    const saved = applyProfile(next);
     if (saved) showToast('Score imported. You can continue editing it.');
   } catch (error) { showToast(error.message || 'This file could not be read.'); }
   event.target.value = '';

@@ -7,7 +7,7 @@
   <meta name="description" content="Trace the ups and downs of your life and hear your melody alongside Su Shi’s in an interactive work about time and reflection.">
   <title>A Walk Across Time</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=black-edition">
+  <link rel="stylesheet" href="./style.css?v=story-editor">
 </head>
 <body>
   <a class="skip-link" href="#experience">Enter the experience</a>
@@ -20,7 +20,6 @@
         </div>
         <nav aria-label="Exhibit navigation">
           <a class="text-button" href="#chronology">Su Shi’s chronology</a>
-          <button class="text-button" id="about-button" type="button">About</button>
         </nav>
       </header>
 
@@ -31,8 +30,8 @@
             <div class="legend-person personal-person"><span class="legend-dot"></span><span><strong id="personal-name">Example life</strong><small id="personal-description">Fictional · Age 30</small></span></div>
           </div>
           <div class="window-switch" role="group" aria-label="Choose age range">
-            <button type="button" data-window="youth" class="is-active" aria-pressed="true">10 to now</button>
-            <button type="button" data-window="adult" aria-pressed="false">20 to now</button>
+            <button type="button" data-window="youth" class="is-active" aria-pressed="true">10 to latest</button>
+            <button type="button" data-window="adult" aria-pressed="false">20 to latest</button>
             <button type="button" data-window="full" aria-pressed="false">All ages</button>
           </div>
         </div>
@@ -99,47 +98,48 @@
       </details>
 
     </main>
-    <footer class="site-footer"><span>Shanmei Wanyan · 2026</span><div><button class="quiet-link" id="export-button" type="button">Download score</button><button class="quiet-link" id="import-button" type="button">Import score</button></div></footer>
+    <footer class="site-footer">
+      <span>Shanmei Wanyan · 2026</span>
+      <div><button class="quiet-link" id="export-button" type="button">Download score</button><button class="quiet-link" id="import-button" type="button">Import score</button></div>
+      <details class="credits"><summary>Credits</summary><p>Salamander Grand Piano by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Samples from the <a href="https://github.com/Tonejs/audio/tree/master/salamander">Tone.js audio library</a>, used in an original arrangement.</p></details>
+    </footer>
   </div>
 
   <dialog class="editor-dialog" id="editor-dialog" aria-labelledby="editor-title">
     <div class="dialog-header"><h2 id="editor-title">Your story</h2><button class="close-button" id="close-editor" type="button" aria-label="Close editor">×</button></div>
     <div class="editor-body">
-      <div class="profile-fields"><label>Name<input id="profile-name" maxlength="30" placeholder="Me" autocomplete="off"></label><label>Current age<input id="profile-age" type="number" min="1" max="110" step="1" value="30" inputmode="numeric"></label></div>
-      <p class="field-hint">Your entries stay in this browser.</p>
-      <div class="editor-events-heading"><h3>Your entries</h3><button class="quiet-link" id="new-event" type="button">New entry</button></div>
-      <div class="event-list" id="event-list"></div>
+      <label>Name<input id="profile-name" maxlength="30" placeholder="Your name" autocomplete="off"></label>
       <form id="event-form" novalidate>
-        <div class="event-form-heading"><span id="event-form-title">Write a new entry</span><button class="quiet-link delete-button" id="delete-event" type="button" hidden>Delete this entry</button></div>
-        <div class="event-fields"><label>Age at the time<input id="event-age" type="number" min="0" max="110" step="0.5" inputmode="decimal" placeholder="e.g. 22"></label><label>Title<input id="event-title" maxlength="60" placeholder="e.g. My first trip on my own"></label></div>
-        <label>How did that time feel in hindsight?<span class="score-value" id="score-value">Steady</span><input id="event-score" type="range" min="0" max="100" value="50"><span class="range-endpoints"><span>Hard</span><span>Good</span></span></label>
-        <label>Notes (optional)<textarea id="event-description" rows="3" maxlength="1000" ></textarea></label>
-        <label>How should this passage sound?<select id="event-expression" aria-label="How should this passage sound?"><option value="flow">Flow · Follow the curve</option><option value="repeat">Echo · Repeat the phrase</option><option value="rest">Rest · Make space for a beat</option><option value="accent">Accent · Give the note a stronger attack</option></select></label>
+        <h3 id="event-form-title">Write a new entry</h3>
+        <label>Age at the time<input id="event-age" class="event-age" type="number" min="0" max="110" step="any" inputmode="decimal" placeholder="e.g. 22" required></label>
+        <div class="feeling-field">
+          <label for="event-score">How did that time feel in hindsight?</label><output class="score-value" id="score-value" for="event-score">50 · Steady</output>
+          <input id="event-score" type="range" min="0" max="100" value="50" aria-valuetext="50 out of 100. Steady.">
+          <div class="range-endpoints" aria-hidden="true"><span>Hard</span><span>Good</span></div>
+        </div>
+        <details class="entry-notes" id="entry-notes">
+          <summary>Title and notes (optional)</summary>
+          <label>Title<input id="event-title" maxlength="60"></label>
+          <label>Notes<textarea id="event-description" rows="3" maxlength="1000"></textarea></label>
+        </details>
         <p id="event-error" class="error-message" role="alert"></p>
-        <button class="outline-button" id="save-event" type="submit">Add this entry</button>
+        <div class="entry-actions">
+          <button class="primary-button" id="save-event" type="submit">Save entry</button>
+          <button class="quiet-link" id="new-event" type="button" hidden>Write a new entry</button>
+          <button class="quiet-link delete-button" id="delete-event" type="button" hidden>Delete entry</button>
+        </div>
       </form>
+      <p id="editor-status" class="editor-status" role="status"></p>
+      <details class="saved-entries" id="saved-entries" hidden>
+        <summary>Your entries <span id="event-count"></span></summary>
+        <ul class="event-list" id="event-list"></ul>
+      </details>
     </div>
-    <div class="dialog-footer"><p id="profile-error" class="error-message" role="alert"></p><button class="primary-button" id="save-profile" type="button">Save and listen</button></div>
-  </dialog>
-
-  <dialog class="about-dialog" id="about-dialog" aria-labelledby="about-title">
-    <div class="dialog-header"><h2 id="about-title">About the work</h2><button class="close-button" id="close-about" type="button" aria-label="Close about dialog">×</button></div>
-    <div class="about-body">
-      <h3>Reading the curves</h3>
-      <p>Age runs along the bottom. Height shows how a moment felt in hindsight. Drag your points up or down to change their height. The starting profile is fictional, and Su Shi’s heights are the artist’s interpretation of the historical events.</p>
-      <p>Selected events shape Su Shi’s curve. Smaller dots open other stories in the chronology. Ages are approximate, calculated from his calendar birth year, 1037.</p>
-      <h3>How the curves become music</h3>
-      <p>Each three-note motif follows the rise or fall of the curve. Piano and flute take turns leading and answering. Add an Echo, Rest, or Accent when you write an entry to hear how it changes the phrase.</p>
-      <p>Your part ends at your last entry. To hear Su Shi into his later years, choose <strong>Su Shi</strong> or open <strong>Playback settings</strong> to extend the duet.</p>
-      <h3>Sources and credits</h3>
-      <p><a href="https://fns.pdsu.edu.cn/info/1062/1655.htm" target="_blank" rel="noopener noreferrer">Pingdingshan University · A concise chronology of Su Shi (Chinese)</a><br><a href="https://zh.wikisource.org/wiki/%E5%AE%8B%E5%8F%B2/%E5%8D%B7338" target="_blank" rel="noopener noreferrer">History of Song, vol. 338 · Biography of Su Shi (Chinese)</a></p>
-      <p>Piano samples: Salamander Grand Piano by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Distributed through <a href="https://github.com/Tonejs/audio/tree/master/salamander" target="_blank" rel="noopener noreferrer">the Tone.js audio library</a>. The exhibit generates its own arrangement.</p>
-      <p>Concept, design, and implementation · Shanmei Wanyan</p>
-    </div>
+    <div class="dialog-footer" id="editor-listen" hidden><button class="outline-button" id="listen-profile" type="button">Listen</button></div>
   </dialog>
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <div class="toast" id="toast" role="status" hidden></div>
   <noscript><p class="noscript-message">Enable JavaScript to edit your life curve and play the music.</p></noscript>
-  <script type="module" src="./app.js?v=black-edition"></script>
+  <script type="module" src="./app.js?v=story-editor"></script>
 </body>
 </html>
