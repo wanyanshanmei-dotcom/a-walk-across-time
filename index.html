@@ -7,7 +7,7 @@
   <meta name="description" content="Trace the ups and downs of your life and hear your melody alongside Su Shi’s in an interactive work about time and reflection.">
   <title>A Walk Across Time</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=story-editor">
+  <link rel="stylesheet" href="./style.css?v=future-melody">
 </head>
 <body>
   <a class="skip-link" href="#experience">Enter the experience</a>
@@ -66,6 +66,21 @@
           </div>
         </details>
       </section>
+
+      <details class="future-reference" id="future-melody">
+        <summary>Imagine a future melody</summary>
+        <div class="reference-body">
+          <p class="reference-intro" id="scenario-intro"></p>
+          <div class="scenario-actions">
+            <button class="outline-button" id="draw-scenario" type="button">Draw and play a new melody</button>
+            <button class="quiet-link" id="replay-scenario" type="button" hidden>Replay this melody</button>
+          </div>
+          <p class="reference-quality" id="scenario-status" role="status"></p>
+          <svg id="scenario-chart" class="scenario-chart" role="img" hidden></svg>
+          <p class="reference-sound-note">The dashed line is one imagined path. Each age group uses the UK survey’s four response shares. The draw can drift between groups. The piano follows its rises and falls.</p>
+          <p class="reference-quality">Office for National Statistics, UK Annual Population Survey, April 2022 to March 2023. <a href="#future-reference">Survey details</a> · <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a></p>
+        </div>
+      </details>
 
       <section class="story-section" id="chronology" aria-labelledby="chronology-title">
         <div class="history-navigation">
@@ -140,6 +155,6 @@
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <div class="toast" id="toast" role="status" hidden></div>
   <noscript><p class="noscript-message">Enable JavaScript to edit your life curve and play the music.</p></noscript>
-  <script type="module" src="./app.js?v=story-editor"></script>
+  <script type="module" src="./app.js?v=future-melody"></script>
 </body>
 </html>

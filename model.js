@@ -343,6 +343,43 @@ function chooseResponse(track, target, chord, leadPitch) {
     Math.abs(pitch - target) < Math.abs(best - target) ? pitch : best);
 }
 
+export function drawFutureScenario(rows, age, random = Math.random) {
+  if (!Number.isFinite(age) || age >= 70) return [];
+  let rank = random();
+  return rows.filter(row => row.min <= 70 && row.max + 1 > age).map(row => {
+    const target = rank * row.shares.reduce((sum, share) => sum + share, 0);
+    let threshold = 0;
+    const band = row.shares.findIndex(share => (threshold += share) > target);
+    // A symmetric step reflected at the edges keeps ranks uniform in every group.
+    const next = rank + (random() - 0.5) * 0.62;
+    rank = next < 0 ? -next : next > 1 ? 2 - next : next;
+    return { label: row.label, band: band < 0 ? 3 : band };
+  });
+}
+
+export function composeFutureScenario(path, tempo = 72) {
+  const beat = beatsInSeconds(tempo);
+  const score = freshScore({ start: 0, end: path.length }, path.length, beat);
+  const heights = [2, 16, 41, 67];
+  let previous = null;
+  for (const [index, { band }] of path.entries()) {
+    const left = path[index - 1]?.band ?? band;
+    const right = path[index + 1]?.band ?? band;
+    const shape = band < left && band < right ? 'dip' : band > left && band > right ? 'peak'
+      : left < right ? 'rise' : left > right ? 'fall' : 'level';
+    const start = index * 4 * beat;
+    const closing = index === path.length - 1;
+    const chord = closing ? CHORDS.at(-1) : CHORDS[index % CHORDS.length];
+    score.harmony(start, chord, closing);
+    const pitches = choosePhrase('personal', shape, heights[band], chord, previous);
+    for (const [offset, note, length] of phraseRhythm('flow', closing)) {
+      score.add('personal', start + offset * beat, pitches[note], length, band === 0 ? 0.46 : 0.55);
+    }
+    previous = pitches.at(-1);
+  }
+  return score.finish();
+}
+
 export function composeDistribution(row) {
   const notes = [];
   const pitches = [48, 60, 64, 72];

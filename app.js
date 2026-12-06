@@ -1,6 +1,6 @@
 import { SU_SHI, EXAMPLE_PROFILE, EXPRESSION_NAMES } from './data.js?v=en';
 import { WELLBEING } from './stats-data.js?v=en';
-import { clone, scoreLabel, normalizeProfile, serializeProfile, parseProfile, makeCurve, composeScore, composePassage, composeDistribution, viewRange, STORAGE_KEY } from './model.js?v=story-editor';
+import { clone, scoreLabel, normalizeProfile, serializeProfile, parseProfile, makeCurve, composeScore, composePassage, composeDistribution, drawFutureScenario, composeFutureScenario, viewRange, STORAGE_KEY } from './model.js?v=future-melody';
 import { LifePlayer } from './audio.js?v=en';
 
 const $ = id => document.getElementById(id);
@@ -28,6 +28,10 @@ let editingId = null;
 let eventDirty = false;
 let toastTimer;
 let playingRequest = false;
+let scenario = [];
+let scenarioAge = null;
+let referencePart = 'distribution';
+let referenceStatus = 'paused';
 
 const player = new LifePlayer(age => {
   state.age = age;
@@ -39,8 +43,22 @@ const player = new LifePlayer(age => {
   if (status === 'paused' && state.cursorVisible) $('playback-status').textContent = 'Paused';
   if (status === 'ended') $('playback-status').textContent = 'Finished';
 });
-const referencePlayer = new LifePlayer(() => {}, status => {
-  $('listen-distribution').textContent = status === 'playing' ? 'Pause playback' : status === 'loading' ? 'Loading sounds…' : 'Listen to this group’s responses';
+const referencePlayer = new LifePlayer(position => {
+  if (referencePart !== 'scenario') return;
+  const points = $('scenario-chart').querySelectorAll('circle');
+  const active = Math.min(points.length - 1, Math.floor(position));
+  points.forEach((point, index) => point.classList.toggle('is-playing', index === active));
+}, status => {
+  referenceStatus = status;
+  const active = status === 'playing' || status === 'loading';
+  $('listen-distribution').textContent = referencePart === 'distribution' && active
+    ? status === 'loading' ? 'Loading sounds…' : 'Pause playback' : 'Listen to this group’s responses';
+  $('replay-scenario').textContent = referencePart === 'scenario' && active ? 'Pause melody' : 'Replay this melody';
+  if (referencePart === 'scenario') {
+    $('scenario-status').textContent = status === 'loading' ? 'Loading piano samples…' : status === 'playing' ? 'Playing imagined melody'
+      : status === 'ended' ? 'Melody finished' : '';
+    if (!active) $('scenario-chart').querySelector('.is-playing')?.classList.remove('is-playing');
+  }
 });
 
 function loadProfile() {
@@ -257,6 +275,7 @@ function render() {
   renderChart();
   renderStory();
   renderReference();
+  renderScenario();
 }
 
 function selectNode(track, id, seek = true) {
@@ -427,13 +446,75 @@ function renderReference() {
   $('reference-row').textContent = `Source table ${WELLBEING.sheet}, row ${row.sourceRow}. Coefficient-of-variation categories in order: ${row.accuracy.join(', ')}.`;
 }
 $('reference-age').addEventListener('change', () => { referencePlayer.pause(); renderReference(); });
-$('future-reference').addEventListener('toggle', () => { if (!$('future-reference').open) referencePlayer.pause(); });
+$('future-reference').addEventListener('toggle', () => { if (!$('future-reference').open && referencePart === 'distribution') referencePlayer.pause(); });
 $('listen-distribution').addEventListener('click', async () => {
-  if (referencePlayer.state === 'playing') { referencePlayer.pause(); return; }
+  if (referencePart === 'distribution' && ['playing', 'loading'].includes(referenceStatus)) { referencePlayer.pause(); return; }
   player.pause();
+  referencePlayer.pause();
+  referencePart = 'distribution';
   const row = WELLBEING.rows[Number($('reference-age').value)];
   try { await referencePlayer.play(composeDistribution(row), 0); }
   catch (error) { showToast(error.message || 'Audio could not play. Please try again.'); }
+});
+
+function renderScenario() {
+  const age = state.profile.events.length ? state.profile.currentAge : null;
+  if (scenarioAge !== age) {
+    if (referencePart === 'scenario') referencePlayer.pause();
+    scenario = [];
+    scenarioAge = age;
+  }
+  const enabled = age !== null && age < 70;
+  $('draw-scenario').disabled = !enabled;
+  $('scenario-intro').textContent = enabled ? `Your recorded line ends at age ${age}. Draw a separate, imagined path based on UK age-group data.`
+    : age === null ? 'Write an entry to give your imagined path a starting age.' : 'This imagined path covers the age groups through 70–74.';
+  const svg = $('scenario-chart');
+  svg.toggleAttribute('hidden', !scenario.length);
+  $('replay-scenario').hidden = !scenario.length;
+  if (!scenario.length) return;
+
+  const width = Math.max(svg.clientWidth, 280);
+  const x = index => scenario.length === 1 ? width / 2 : 49 + index * (width - 75) / (scenario.length - 1);
+  const y = band => 112 - band * 30;
+  const bands = ['0–4', '5–6', '7–8', '9–10'];
+  svg.setAttribute('viewBox', `0 0 ${width} 145`);
+  svg.setAttribute('aria-label', scenario.map(({ label, band }) => `Ages ${label}: ${bands[band]} points`).join('. '));
+  const spacing = (width - 75) / Math.max(1, scenario.length - 1);
+  const labelEvery = Math.ceil(48 / spacing);
+  const active = referencePart === 'scenario' && referenceStatus === 'playing'
+    ? Math.min(scenario.length - 1, Math.floor(referencePlayer.currentAge ?? 0)) : -1;
+  svg.innerHTML = bands.map((label, band) => `<line x1="35" x2="${width - 8}" y1="${y(band)}" y2="${y(band)}"/><text x="29" y="${y(band) + 4}" text-anchor="end">${label}</text>`).join('')
+    + `<polyline points="${scenario.map(({ band }, index) => `${x(index)},${y(band)}`).join(' ')}"/>`
+    + scenario.map(({ label, band }, index) => {
+      const last = index === scenario.length - 1;
+      const showLabel = last || index % labelEvery === 0 && (scenario.length - 1 - index) * spacing >= 48;
+      return `<circle cx="${x(index)}" cy="${y(band)}" r="4" class="${index === active ? 'is-playing' : ''}"><title>Ages ${label}: ${bands[band]}</title></circle>`
+        + (showLabel ? `<text x="${x(index)}" y="137" text-anchor="middle">${label}</text>` : '');
+    }).join('');
+}
+
+async function playScenario() {
+  if (!scenario.length) return;
+  player.pause();
+  referencePlayer.pause();
+  referencePart = 'scenario';
+  for (const track of ['personal', 'harmony']) referencePlayer.setVolume(track, player.volumes[track]);
+  try { await referencePlayer.play(composeFutureScenario(scenario, state.tempo), 0); }
+  catch (error) { showToast(error.message || 'Audio could not play. Please try again.'); }
+}
+
+$('draw-scenario').addEventListener('click', () => {
+  scenario = drawFutureScenario(WELLBEING.rows, scenarioAge);
+  renderScenario();
+  playScenario();
+});
+$('replay-scenario').addEventListener('click', () => {
+  if (referencePart === 'scenario' && ['playing', 'loading'].includes(referenceStatus)) referencePlayer.pause();
+  else playScenario();
+});
+$('future-melody').addEventListener('toggle', () => {
+  if ($('future-melody').open) renderScenario();
+  else if (referencePart === 'scenario') referencePlayer.pause();
 });
 
 chart.addEventListener('click', event => {
@@ -704,5 +785,6 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 new ResizeObserver(() => renderChart()).observe($('chart-wrap'));
+new ResizeObserver(() => { if ($('future-melody').open) renderScenario(); }).observe($('future-melody'));
 refreshScore(true);
 render();
