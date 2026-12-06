@@ -1,6 +1,6 @@
 import { SU_SHI, EXAMPLE_PROFILE } from './data.js?v=en';
 import { WELLBEING } from './stats-data.js?v=en';
-import { clone, scoreLabel, normalizeProfile, serializeProfile, parseProfile, makeCurve, composeScore, composePassage, composeDistribution, drawFutureScenario, imaginedEvents, viewRange, STORAGE_KEY } from './model.js?v=imagined-duet';
+import { clone, scoreLabel, normalizeProfile, serializeProfile, parseProfile, makeCurve, composeScore, composePassage, drawFutureScenario, imaginedEvents, viewRange, STORAGE_KEY } from './model.js?v=connected-future';
 import { LifePlayer } from './audio.js?v=focused-duet';
 
 const $ = id => document.getElementById(id);
@@ -24,7 +24,6 @@ let toastTimer;
 let displayedStory;
 let scenario = [];
 let scenarioAge = null;
-let referenceStatus = 'paused';
 
 const player = new LifePlayer(age => {
   state.age = age;
@@ -36,10 +35,6 @@ const player = new LifePlayer(age => {
   $('play-button').setAttribute('aria-label', status === 'playing' ? 'Pause playback' : status === 'loading' ? 'Cancel loading' : 'Play score');
   if (status === 'paused' && state.cursorVisible) $('playback-status').textContent = 'Paused';
   if (status === 'ended') $('playback-status').textContent = 'Finished';
-});
-const referencePlayer = new LifePlayer(() => {}, status => {
-  referenceStatus = status;
-  $('listen-distribution').textContent = status === 'playing' ? 'Pause playback' : status === 'loading' ? 'Loading sounds…' : 'Listen to this group’s responses';
 });
 
 function loadProfile() {
@@ -64,7 +59,7 @@ function storeProfile() {
     localStorage.setItem(STORAGE_KEY, serializeProfile(state.profile));
     return true;
   } catch {
-    showToast('This browser could not save your changes. Use Download score to keep a copy.');
+    showToast('This browser could not save your changes. Use Download my entries to keep a copy.');
     return false;
   }
 }
@@ -117,6 +112,7 @@ function renderChart() {
   geometry = { x, y, width, height, margin, minAge, maxAge, plotHeight };
   const historyCurve = makeCurve(SU_SHI.anchors);
   const personalCurve = makeCurve(state.profile.events);
+  const latestEntry = personalCurve.points.at(-1);
   geometry.historyCurve = historyCurve;
   geometry.personalCurve = personalCurve;
   const forecastCurve = scenario.length ? makeCurve(scenario[0].boundary ? scenario : [...state.profile.events, ...scenario]) : null;
@@ -130,7 +126,7 @@ function renderChart() {
     if (last < first) return '';
     const steps = Math.max(1, Math.ceil((last - first) * 5));
     for (let i = 0; i <= steps; i++) {
-      const age = first + (last - first) * i / steps;
+      const age = i === steps ? last : first + (last - first) * i / steps;
       points.push((i ? 'L' : 'M') + x(age).toFixed(2) + ',' + y(curve.sample(age)).toFixed(2));
     }
     return points.join(' ');
@@ -139,12 +135,13 @@ function renderChart() {
   function nodes(events, track, color) {
     return events.filter(event => event.age >= minAge && event.age <= maxAge).map(event => {
       const selected = state.selection.track === track && state.selection.id === event.id;
+      const joinsFuture = track === 'personal' && event === latestEntry && forecastPath;
       const name = track === 'history' ? 'Su Shi' : state.profile.name;
       const value = track === 'history' ? historyCurve.sample(event.age) : event.score;
       return `<g class="chart-node" role="button" tabindex="0" data-track="${track}" data-id="${escapeText(event.id)}" aria-label="${escapeText(name + ', ' + formatAge(event.age) + ', ' + event.title)}" transform="translate(${x(event.age)},${y(value)})">
         <circle r="14" fill="transparent"/>
         ${selected ? `<circle r="9" fill="${color}" opacity=".13"/><circle r="14" stroke="${color}" stroke-width=".7" fill="none" opacity=".35"/>` : ''}
-        <circle r="${selected ? 4.3 : track === 'history' && !event.anchor ? 2 : 3}" fill="${selected ? color : '#000'}" stroke="${color}" stroke-width="1.4"/>
+        <circle r="${selected ? 4.3 : track === 'history' && !event.anchor ? 2 : 3}" fill="${selected || joinsFuture ? color : '#000'}" stroke="${color}" stroke-width="1.4"/>
       </g>`;
     }).join('');
   }
@@ -159,8 +156,9 @@ function renderChart() {
   const futureWidth = width - margin.right - latestX;
   const historyPath = curvePath(historyCurve);
   const personalPath = curvePath(personalCurve);
-  const forecastStart = Math.max(16, state.profile.currentAge);
-  const forecastPath = forecastCurve ? curvePath(forecastCurve, forecastStart) : '';
+  // For a record under 16, connect to the start of the survey visually only.
+  const visibleForecast = scenario[0]?.boundary ? makeCurve([latestEntry, ...scenario]) : forecastCurve;
+  const forecastPath = visibleForecast && latestEntry ? curvePath(visibleForecast, latestEntry.age) : '';
   const bands = ['0–4', '5–6', '7–8', '9–10'];
   const forecastPoints = scenario.filter(event => !event.boundary).map(event => `<circle class="imagined-point" cx="${x(event.age)}" cy="${y(event.score)}" r="3"><title>${escapeText(`Imagined You · ages ${event.label} · ${bands[event.band]} on the UK survey scale`)}</title></circle>`).join('');
   chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -170,11 +168,11 @@ function renderChart() {
     <line x1="${margin.left}" x2="${width - margin.right}" y1="${y(0)}" y2="${y(0)}" stroke="#889997" stroke-opacity=".22"/>
     ${xTicks.join('')}
     <text x="${width - margin.right}" y="${height - 12}" fill="#8c999b" font-size="10" text-anchor="end" transform="translate(0,-18)">Age</text>
-    ${state.profile.events.length && futureWidth > 100 ? `<line x1="${latestX}" x2="${latestX}" y1="${margin.top + 10}" y2="${y(0)}" stroke="#9dc7b9" stroke-opacity=".35" stroke-dasharray="2 5"/>
+    ${state.profile.events.length && !forecastPath && futureWidth > 100 ? `<line x1="${latestX}" x2="${latestX}" y1="${margin.top + 10}" y2="${y(0)}" stroke="#9dc7b9" stroke-opacity=".35" stroke-dasharray="2 5"/>
     <text x="${latestX + 8}" y="${margin.top}" fill="#9dc7b9" font-size="10">Latest entry · ${formatAge(state.profile.currentAge)}</text>` : ''}
     <path d="${historyPath}" fill="none" stroke="#dcb879" stroke-width="1.8" pointer-events="none"/>
     <path d="${personalPath}" fill="none" stroke="#9dc7b9" stroke-width="1.8" pointer-events="none"/>
-    ${forecastPath ? `<path class="imagined-path" d="${forecastPath}"/><g class="imagined-points">${forecastPoints}</g>` : ''}
+    ${forecastPath ? `<path class="imagined-path" stroke-linecap="round" d="${forecastPath}"/><g class="imagined-points">${forecastPoints}</g>` : ''}
     <g id="playback-cursor" pointer-events="none" hidden><line id="cursor-line" y1="${margin.top + 12}" y2="${y(0)}" stroke="#e4e8dc" stroke-width=".8" opacity=".38"/><circle id="cursor-history" r="4.5" fill="#f1d5a0"/><circle id="cursor-personal" r="4.5" fill="#c2e6d5"/></g>
     ${nodes(SU_SHI.events, 'history', '#dcb879')}
     ${nodes(state.profile.events, 'personal', '#9dc7b9')}`;
@@ -269,7 +267,6 @@ function selectNode(track, id, seek = true) {
 }
 
 async function playAt(nextScore, age) {
-  referencePlayer.pause();
   state.cursorVisible = true;
   try { await player.play(nextScore, age); }
   catch (error) {
@@ -368,16 +365,8 @@ function renderReference() {
   $('reference-quality').textContent = row.accuracy.includes('cv4') ? '† The source marks this group’s low-satisfaction share as unstable (coefficient of variation above 20%). Rounding may keep the shares from totaling exactly 100%.' : 'These survey estimates are subject to sampling error. Rounding may keep the four shares from totaling exactly 100%.';
   $('reference-row').textContent = `Source table ${WELLBEING.sheet}, row ${row.sourceRow}. Coefficient-of-variation categories in order: ${row.accuracy.join(', ')}.`;
 }
-$('reference-age').addEventListener('change', () => { referencePlayer.pause(); renderReference(); });
-$('future-reference').addEventListener('toggle', () => { if (!$('future-reference').open) referencePlayer.pause(); });
-$('listen-distribution').addEventListener('click', async () => {
-  if (['playing', 'loading'].includes(referenceStatus)) { referencePlayer.pause(); return; }
-  player.pause();
-  referencePlayer.pause();
-  const row = WELLBEING.rows[Number($('reference-age').value)];
-  try { await referencePlayer.play(composeDistribution(row), 0); }
-  catch (error) { showToast(error.message || 'Audio could not play. Please try again.'); }
-});
+$('reference-age').addEventListener('change', renderReference);
+$('future-method-link').addEventListener('click', () => { $('future-reference').open = true; });
 
 $('draw-scenario').addEventListener('click', () => {
   if (!state.profile.events.length || state.profile.currentAge >= 70) return;
@@ -475,7 +464,6 @@ chart.addEventListener('pointercancel', () => {
 
 function openEditor(eventId = null) {
   player.pause();
-  referencePlayer.pause();
   draft = state.profile.kind === 'example' && !eventId
     ? { name: '', events: [] }
     : clone(state.profile);
@@ -637,12 +625,12 @@ function exportProfile() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'life-score-' + state.profile.name.replace(/[\\/:*?"<>|]/g, '') + '.json';
+  link.download = 'life-entries-' + state.profile.name.replace(/[\\/:*?"<>|]/g, '') + '.json';
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('Score downloaded. Use Import score to keep editing it later.');
+  showToast('Entries downloaded. Use Open saved entries to continue editing later.');
 }
 $('export-button').addEventListener('click', exportProfile);
 $('import-button').addEventListener('click', () => $('import-file').click());
@@ -650,17 +638,16 @@ $('import-file').addEventListener('change', async event => {
   const file = event.target.files[0];
   if (!file) return;
   try {
-    if (file.size > 250000) throw new Error('This file is too large. Choose a score downloaded from this exhibit.');
+    if (file.size > 250000) throw new Error('This file is too large. Choose an entries file downloaded from this exhibit.');
     const next = parseProfile(await file.text());
     player.pause();
     const saved = applyProfile(next);
-    if (saved) showToast('Score imported. You can continue editing it.');
+    if (saved) showToast('Entries opened. You can continue editing them.');
   } catch (error) { showToast(error.message || 'This file could not be read.'); }
   event.target.value = '';
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) referencePlayer.pause();
   if (document.hidden && player.state === 'playing') {
     player.pause();
     $('playback-status').textContent = 'Paused';

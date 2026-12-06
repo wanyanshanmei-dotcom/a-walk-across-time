@@ -12,7 +12,7 @@
     }
   </script>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=focused-duet">
+  <link rel="stylesheet" href="./style.css?v=connected-future">
 </head>
 <body>
   <a class="skip-link" href="#experience">Enter the experience</a>
@@ -51,8 +51,9 @@
         <div class="seek-row"><label class="sr-only" for="seek">Choose playback age</label><input id="seek" type="range" min="10" max="30" step="0.1" value="10"><output id="seek-label" for="seek">Age 10</output></div>
         <div class="imagined-controls">
           <button class="imagine-button" id="draw-scenario" type="button">Imagine a future</button>
+          <a class="future-method-link" id="future-method-link" href="#future-reference">Based on UK survey data</a>
           <button class="quiet-link" id="clear-scenario" type="button" hidden>Clear imagined years</button>
-          <small id="imagined-note" hidden>Dashed teal shows one imagined future. Its heights represent four <a href="#future-reference">UK survey bands</a>.</small>
+          <small id="imagined-note" hidden>The dashed line uses the survey’s four response bands.</small>
         </div>
         <details class="sound-settings" id="sound-settings">
           <summary>Playback settings</summary>
@@ -78,23 +79,27 @@
       </section>
 
       <details class="future-reference" id="future-reference">
-        <summary>Life satisfaction by age</summary>
+        <summary><span class="reference-summary"><span>How we imagine the future</span><small>by uk office for national statistics</small></span></summary>
         <div class="reference-body">
-          <p class="reference-intro">Listen to how different age groups in a UK survey rated their life satisfaction.</p>
+          <div class="reference-intro">
+            <p>We use life satisfaction estimates from the UK Office for National Statistics’ Annual Population Survey, April 2022 to March 2023. The published age groups start at 16 and report responses in the 0–4, 5–6, 7–8, and 9–10 bands.</p>
+            <p>The dashed line starts at your last entry. We sample each future age group using its published shares and let the draw shift gradually between groups. The survey describes different people in one survey year. The line shows one imagined path.</p>
+          </div>
           <div class="reference-heading"><label for="reference-age">Which age group?<select id="reference-age"></select></label><p>Mean for this age group<strong><span id="reference-mean">7.32</span><small> / 10</small></strong></p></div>
           <div class="distribution-bar" id="distribution-bar" role="group" aria-label="Shares of responses across four life satisfaction categories"></div>
           <div class="distribution-legend" id="distribution-legend"></div>
           <p class="reference-quality" id="reference-quality"></p>
-          <button class="outline-button" id="listen-distribution" type="button">Listen to this group’s responses</button>
-          <p class="reference-sound-note">Four pitches, from low to high, represent the four response categories. Each note’s volume changes with its category’s share.</p>
-          <div class="reference-method"><h3>How to read these figures</h3><p>Source: UK Office for National Statistics (ONS), Annual Population Survey, April 2022 to March 2023. Life satisfaction ranges from 0 (not at all satisfied) to 10 (completely satisfied). The exhibit uses published age-group totals.</p><p>The survey compares different people in a single year. Differences may reflect generation, circumstances, and other factors. The figures cannot predict how one person will move from age 30 to 70 or represent people in China. The solid curves use a separate scale for personal reflection and the artist’s interpretation of Su Shi’s life.</p><p id="reference-row"></p><p>The source groups estimates by coefficient of variation: cv1 ≤5%, cv2 5%–10%, cv3 10%–20%, and cv4 &gt;20% (unstable). These categories describe the precision of survey estimates.</p><div class="reference-links"><a href="https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing/datasets/headlineestimatesofpersonalwellbeing" target="_blank" rel="noopener noreferrer">ONS data and tables ↗</a><a href="https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing/methodologies/personalwellbeingintheukqmi" target="_blank" rel="noopener noreferrer">Measures and survey methods ↗</a><a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0 ↗</a></div></div>
+          <div class="reference-method"><h3>How to read these figures</h3><p>Life satisfaction ranges from 0 (not at all satisfied) to 10 (completely satisfied). The solid curves use a separate scale for personal reflection and the artist’s interpretation of Su Shi’s life.</p><p id="reference-row"></p><p>The coefficient of variation describes the precision of survey estimates. The bands are cv1 ≤5%, cv2 5%–10%, cv3 10%–20%, and cv4 &gt;20% (unstable).</p><div class="reference-links"><a href="https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing/datasets/headlineestimatesofpersonalwellbeing" target="_blank" rel="noopener noreferrer">ONS data and tables ↗</a><a href="https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing/methodologies/personalwellbeingintheukqmi" target="_blank" rel="noopener noreferrer">Measures and survey methods ↗</a><a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0 ↗</a></div></div>
         </div>
       </details>
 
     </main>
     <footer class="site-footer">
-      <span>Shanmei Wanyan · 2026</span>
-      <div><button class="quiet-link" id="export-button" type="button">Download score</button><button class="quiet-link" id="import-button" type="button">Import score</button></div>
+      <section class="entry-files" aria-labelledby="entry-files-title">
+        <h2 id="entry-files-title">Your entries</h2>
+        <p>Download your entries as a file. Open it later to continue editing.</p>
+        <div class="entry-files-actions"><button class="quiet-link" id="export-button" type="button">Download my entries</button><button class="quiet-link" id="import-button" type="button">Open saved entries</button></div>
+      </section>
       <details class="credits"><summary>Credits</summary><p>Salamander Grand Piano by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Samples from the <a href="https://github.com/Tonejs/audio/tree/master/salamander">Tone.js audio library</a>, used in an original arrangement.</p></details>
     </footer>
   </div>
@@ -134,6 +139,6 @@
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <div class="toast" id="toast" role="status" hidden></div>
   <noscript><p class="noscript-message">Enable JavaScript to edit your life curve and play the music.</p></noscript>
-  <script type="module" src="./app.js?v=focused-duet"></script>
+  <script type="module" src="./app.js?v=connected-future"></script>
 </body>
 </html>

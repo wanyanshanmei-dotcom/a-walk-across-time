@@ -36,6 +36,7 @@ a:hover { color: var(--gold); }
 
 .imagined-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 8px; }
 .imagined-controls small { flex-basis: 100%; color: var(--muted); }
+.future-method-link { color: var(--jade); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .imagined-controls:has(#draw-scenario[hidden]) { display: none; }
 .imagine-button {
   min-height: 50px;
@@ -189,8 +190,12 @@ select { padding: 8px 10px; background: var(--surface-raised); color: var(--pape
 .story-actions a { color: var(--muted); font-size: 13px; }
 
 .future-reference { border-bottom: 1px solid var(--line); padding-block: 12px; }
+.reference-summary { display: inline-flex; flex-wrap: wrap; align-items: baseline; max-width: calc(100% - 1.4em); gap: 2px 14px; vertical-align: middle; }
+.reference-summary > span { color: var(--paper); font: 400 clamp(25px, 3vw, 34px)/1.15 var(--serif); }
+.reference-summary small { color: var(--muted); font-size: 12px; }
 .reference-body { padding: 6px 0 14px; }
 .reference-intro { max-width: 70ch; margin-bottom: 18px; }
+.reference-intro p + p { margin-top: 8px; }
 .reference-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 15px; }
 .reference-heading label { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 14px; }
 .reference-heading p { color: var(--muted); font-size: 13px; text-align: right; }
@@ -206,16 +211,16 @@ select { padding: 8px 10px; background: var(--surface-raised); color: var(--pape
 .distribution-item { border-left: 2px solid var(--category); padding-left: 11px; }
 .distribution-item span { display: block; font-size: 12px; }
 .distribution-item strong { color: var(--category); font: 400 22px var(--serif); }
-.reference-quality, .reference-sound-note { max-width: 72ch; font-size: 13px; }
-.reference-quality { margin-bottom: 15px; }
-.reference-sound-note { margin-block: 10px 18px; }
+.reference-quality { max-width: 72ch; margin-bottom: 15px; font-size: 13px; }
 .reference-method { border-top: 1px solid var(--line); padding-top: 12px; }
 .reference-method h3 { color: var(--paper); font-size: 15px; font-weight: 500; }
 .reference-method p { margin: 8px 0; max-width: 80ch; font-size: 14px; }
 .reference-links { display: flex; flex-wrap: wrap; gap: 10px 20px; }
 .reference-links a { color: var(--jade); font-size: 13px; }
 .site-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; padding-block: 16px 25px; color: var(--muted); font-size: 13px; }
-.site-footer > div { display: flex; gap: 20px; }
+.entry-files h2 { color: var(--paper); font: 400 18px/1.2 var(--serif); }
+.entry-files p { margin-top: 5px; }
+.entry-files-actions { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .credits { width: 100%; }
 .credits summary { width: fit-content; cursor: pointer; }
 .credits p { margin-top: 6px; }

@@ -63,7 +63,7 @@ export function serializeProfile(profile) {
 }
 
 export function parseProfile(text) {
-  if (text.length > 250000) throw new Error('This file is too large. Choose a score downloaded from this exhibit.');
+  if (text.length > 250000) throw new Error('This file is too large. Choose an entries file downloaded from this exhibit.');
   let data;
   try { data = JSON.parse(text); } catch { throw new Error('This file could not be read. Choose a valid JSON score.'); }
   if (data.format !== 'walk-across-time' || data.version !== 1) {
@@ -374,13 +374,3 @@ export function imaginedEvents(path, latestAge) {
   return events;
 }
 
-export function composeDistribution(row) {
-  const notes = [];
-  const pitches = [48, 60, 64, 72];
-  for (let bar = 0; bar < 4; bar++) row.shares.forEach((share, index) => {
-    notes.push({ track: 'personal', role: 'distribution', midi: pitches[index],
-      age: bar + index / 4, time: bar * 2.5 + index * 0.625,
-      duration: 2.2, velocity: share / 100 * 0.9 });
-  });
-  return { start: 0, end: 4, secondsPerYear: 2.5, duration: 12.5, notes };
-}
