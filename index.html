@@ -6,21 +6,20 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="Trace the ups and downs of your life and hear your melody alongside Su Shi’s in an interactive work about time and reflection.">
   <title>A Walk Across Time</title>
+  <script type="text/javascript">
+    if (location.protocol === 'file:' && /\/dist\/index\.html$/.test(location.pathname)) {
+      location.replace(new URL('../preview.html' + location.hash, location.href).href);
+    }
+  </script>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=imagined-duet">
+  <link rel="stylesheet" href="./style.css?v=focused-duet">
 </head>
 <body>
   <a class="skip-link" href="#experience">Enter the experience</a>
   <div class="page-shell">
     <main id="experience">
       <header class="introduction">
-        <div>
-          <h1 id="page-title">A Walk Across Time</h1>
-          <p class="intro-description">Trace a moment from your life. Hear it alongside Su Shi’s at the same age.</p>
-        </div>
-        <nav aria-label="Exhibit navigation">
-          <a class="text-button" href="#chronology">Su Shi’s chronology</a>
-        </nav>
+        <h1 id="page-title">A Walk Across Time</h1>
       </header>
 
       <section class="exhibit" aria-label="Life curves and music">
@@ -29,11 +28,6 @@
             <div class="legend-person historic-person"><span class="legend-dot"></span><span><strong>Su Shi</strong><small>1037–1101</small></span></div>
             <div class="legend-person personal-person"><span class="legend-dot"></span><span><strong id="personal-name">Example life</strong><small id="personal-description">Fictional · Age 30</small></span></div>
             <div id="imagined-legend" class="legend-person" hidden><span class="imagined-swatch"></span><span><strong>You · Imagined</strong><small>UK survey bands</small></span></div>
-          </div>
-          <div class="window-switch" role="group" aria-label="Choose age range">
-            <button type="button" data-window="youth" class="is-active" aria-pressed="true">10 to latest</button>
-            <button type="button" data-window="adult" aria-pressed="false">20 to latest</button>
-            <button type="button" data-window="full" aria-pressed="false">All ages</button>
           </div>
         </div>
 
@@ -56,7 +50,7 @@
         </div>
         <div class="seek-row"><label class="sr-only" for="seek">Choose playback age</label><input id="seek" type="range" min="10" max="30" step="0.1" value="10"><output id="seek-label" for="seek">Age 10</output></div>
         <div class="imagined-controls">
-          <button class="quiet-link" id="draw-scenario" type="button">Imagine a future</button>
+          <button class="imagine-button" id="draw-scenario" type="button">Imagine a future</button>
           <button class="quiet-link" id="clear-scenario" type="button" hidden>Clear imagined years</button>
           <small id="imagined-note" hidden>Dashed teal shows one imagined future. Its heights represent four <a href="#future-reference">UK survey bands</a>.</small>
         </div>
@@ -73,19 +67,13 @@
         </details>
       </section>
 
-      <section class="story-section" id="chronology" aria-labelledby="chronology-title">
-        <div class="history-navigation">
-          <div class="history-title"><h2 id="chronology-title">Su Shi’s chronology</h2><p>35 events · 1037–1101</p></div>
-          <div class="history-controls">
-            <button class="quiet-link" id="previous-story" type="button" aria-label="Previous entry in Su Shi’s chronology">Previous</button>
-            <select id="history-directory" aria-label="Choose an entry from Su Shi’s chronology"><option value="" disabled>Choose a historical entry</option></select>
-            <button class="quiet-link" id="next-story" type="button" aria-label="Next entry in Su Shi’s chronology">Next</button>
-          </div>
-        </div>
-        <div class="story-meta"><span class="story-track" id="story-track">Su Shi</span><span id="story-age">About age 45</span><span id="story-year">1082 · Huangzhou</span></div>
-        <div class="story-layout">
-          <div class="story-copy"><h3 id="story-heading"></h3><p id="story-description"></p><p id="story-detail" class="story-detail"></p><div class="story-actions"><button class="quiet-link" id="listen-node" type="button">Listen to this passage</button><span id="story-sources"></span><button class="quiet-link" id="edit-node" type="button" hidden>Edit this entry</button></div></div>
-          <blockquote class="story-quote" id="story-quote"><p></p><cite></cite></blockquote>
+      <section class="story-section" id="chronology" aria-labelledby="story-heading">
+        <div class="story-meta"><span class="story-track" id="story-track">Su Shi</span><span id="story-age"></span><span id="story-year"></span></div>
+        <div class="story-copy">
+          <h2 id="story-heading"></h2>
+          <p id="story-description"></p>
+          <p id="story-detail" class="story-detail"></p>
+          <div class="story-actions"><button class="quiet-link" id="listen-node" type="button">Listen to this passage</button><span id="story-sources"></span></div>
         </div>
       </section>
 
@@ -146,6 +134,6 @@
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <div class="toast" id="toast" role="status" hidden></div>
   <noscript><p class="noscript-message">Enable JavaScript to edit your life curve and play the music.</p></noscript>
-  <script type="module" src="./app.js?v=imagined-duet"></script>
+  <script type="module" src="./app.js?v=focused-duet"></script>
 </body>
 </html>

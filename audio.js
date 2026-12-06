@@ -6,12 +6,20 @@ const PIANO_SAMPLES = [
   { midi: 72, url: './assets/piano/C5.mp3' },
 ];
 
+function waitAtMost(task, milliseconds) {
+  let timer;
+  const limit = new Promise(resolve => { timer = setTimeout(resolve, milliseconds); });
+  return Promise.race([task, limit]).finally(() => clearTimeout(timer));
+}
+
 export class LifePlayer {
   constructor(onProgress, onState) {
     this.onProgress = onProgress;
     this.onState = onState;
     this.state = 'idle';
     this.voices = new Set();
+    this.bank = [];
+    this.sampleRequests = new Map();
     this.volumes = { personal: 0.8, history: 0.55, harmony: 0.55 };
     this.generation = 0;
   }
@@ -54,16 +62,30 @@ export class LifePlayer {
         this.channels[name] = gain;
       }
     }
-    await this.context.resume();
-    if (!this.bank) {
-      this.bankPromise ||= Promise.all(PIANO_SAMPLES.map(async sample => {
-        const response = await fetch(sample.url);
-        if (!response.ok) throw new Error('Piano samples could not load. Refresh and try again.');
+    await waitAtMost(this.context.resume(), 2000);
+    if (this.context.state !== 'running') throw new Error('Audio is paused. Tap play again to start sound.');
+    const samples = Promise.all(PIANO_SAMPLES.map(sample => this.loadSample(sample)));
+    if (!this.bank.length) await waitAtMost(samples, 900);
+  }
+
+  loadSample(sample) {
+    if (this.bank.some(loaded => loaded.midi === sample.midi)) return;
+    if (this.sampleRequests.has(sample.midi)) return this.sampleRequests.get(sample.midi);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const request = fetch(sample.url, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) return;
         const buffer = await this.context.decodeAudioData(await response.arrayBuffer());
-        return { ...sample, buffer };
-      })).catch(error => { this.bankPromise = null; throw error; });
-      this.bank = await this.bankPromise;
-    }
+        this.bank.push({ ...sample, buffer });
+      })
+      .catch(() => { /* A missing sample can be retried next time. */ })
+      .finally(() => {
+        clearTimeout(timeout);
+        this.sampleRequests.delete(sample.midi);
+      });
+    this.sampleRequests.set(sample.midi, request);
+    return request;
   }
 
   setVolume(track, value) {
@@ -74,10 +96,16 @@ export class LifePlayer {
   async play(score, fromAge) {
     this.pause();
     const generation = this.generation;
+    this.state = 'loading';
     this.onState('loading');
     try { await this.initialize(); }
-    catch (error) { if (generation === this.generation) this.onState('paused'); throw error; }
-    if (generation !== this.generation) return;
+    catch (error) {
+      if (generation !== this.generation) return false;
+      this.pause();
+      throw error;
+    }
+    if (generation !== this.generation) return false;
+    this.playbackBank = [...this.bank];
     this.score = score;
     const startingAge = Math.max(score.start, Math.min(fromAge, score.end));
     this.offset = (startingAge - score.start) * score.secondsPerYear;
@@ -88,6 +116,7 @@ export class LifePlayer {
     this.onState('playing');
     this.schedule();
     this.animate();
+    return true;
   }
 
   schedule() {
@@ -126,8 +155,9 @@ export class LifePlayer {
     envelope.connect(filter).connect(this.channels[note.track]);
     const voice = { envelope, sources: [] };
     const duration = Math.max(0.15, note.duration);
-    if (note.track !== 'history') {
-      const sample = [...this.bank].sort((a, b) => Math.abs(a.midi - note.midi) - Math.abs(b.midi - note.midi))[0];
+    if (note.track !== 'history' && this.playbackBank.length) {
+      const sample = this.playbackBank.reduce((nearest, candidate) =>
+        Math.abs(candidate.midi - note.midi) < Math.abs(nearest.midi - note.midi) ? candidate : nearest);
       const source = context.createBufferSource();
       source.buffer = sample.buffer;
       source.playbackRate.value = 2 ** ((note.midi - sample.midi) / 12);
@@ -137,7 +167,7 @@ export class LifePlayer {
       source.start(when);
       source.stop(when + duration + 1.1);
       voice.sources.push(source);
-    } else {
+    } else if (note.track === 'history') {
       const frequency = 440 * 2 ** ((note.midi - 69) / 12);
       envelope.gain.setValueAtTime(0, when);
       envelope.gain.linearRampToValueAtTime(note.velocity * 0.19, when + 0.11);
@@ -156,6 +186,18 @@ export class LifePlayer {
         source.stop(when + duration + 0.7);
         voice.sources.push(source);
       });
+    } else {
+      const source = context.createOscillator();
+      source.type = 'triangle';
+      source.frequency.value = 440 * 2 ** ((note.midi - 69) / 12);
+      envelope.gain.setValueAtTime(0, when);
+      envelope.gain.linearRampToValueAtTime(note.velocity * 0.23, when + 0.008);
+      envelope.gain.setTargetAtTime(note.velocity * 0.055, when + 0.012, 0.16);
+      envelope.gain.setTargetAtTime(0.0001, when + duration, 0.18);
+      source.connect(envelope);
+      source.start(when);
+      source.stop(when + duration + 0.9);
+      voice.sources.push(source);
     }
     voice.sources[0].onended = () => {
       this.voices.delete(voice);
