@@ -7,7 +7,7 @@
   <meta name="description" content="Trace the ups and downs of your life and hear your melody alongside Su Shi’s in an interactive work about time and reflection.">
   <title>A Walk Across Time</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=future-melody">
+  <link rel="stylesheet" href="./style.css?v=imagined-duet">
 </head>
 <body>
   <a class="skip-link" href="#experience">Enter the experience</a>
@@ -24,10 +24,11 @@
       </header>
 
       <section class="exhibit" aria-label="Life curves and music">
-        <div class="exhibit-heading">
+        <div class="exhibit-heading" id="future-melody">
           <div class="legend">
             <div class="legend-person historic-person"><span class="legend-dot"></span><span><strong>Su Shi</strong><small>1037–1101</small></span></div>
             <div class="legend-person personal-person"><span class="legend-dot"></span><span><strong id="personal-name">Example life</strong><small id="personal-description">Fictional · Age 30</small></span></div>
+            <div id="imagined-legend" class="legend-person" hidden><span class="imagined-swatch"></span><span><strong>You · Imagined</strong><small>UK survey bands</small></span></div>
           </div>
           <div class="window-switch" role="group" aria-label="Choose age range">
             <button type="button" data-window="youth" class="is-active" aria-pressed="true">10 to latest</button>
@@ -54,6 +55,11 @@
           <div class="player-actions"><button class="text-button" id="restart-button" type="button" aria-label="Play from the beginning">Restart</button><button class="write-button" id="write-button" type="button">Write my story</button></div>
         </div>
         <div class="seek-row"><label class="sr-only" for="seek">Choose playback age</label><input id="seek" type="range" min="10" max="30" step="0.1" value="10"><output id="seek-label" for="seek">Age 10</output></div>
+        <div class="imagined-controls">
+          <button class="quiet-link" id="draw-scenario" type="button">Imagine a future</button>
+          <button class="quiet-link" id="clear-scenario" type="button" hidden>Clear imagined years</button>
+          <small id="imagined-note" hidden>Dashed teal shows one imagined future. Its heights represent four <a href="#future-reference">UK survey bands</a>.</small>
+        </div>
         <details class="sound-settings" id="sound-settings">
           <summary>Playback settings</summary>
           <p class="score-description" id="score-description"></p>
@@ -66,21 +72,6 @@
           </div>
         </details>
       </section>
-
-      <details class="future-reference" id="future-melody">
-        <summary>Imagine a future melody</summary>
-        <div class="reference-body">
-          <p class="reference-intro" id="scenario-intro"></p>
-          <div class="scenario-actions">
-            <button class="outline-button" id="draw-scenario" type="button">Draw and play a new melody</button>
-            <button class="quiet-link" id="replay-scenario" type="button" hidden>Replay this melody</button>
-          </div>
-          <p class="reference-quality" id="scenario-status" role="status"></p>
-          <svg id="scenario-chart" class="scenario-chart" role="img" hidden></svg>
-          <p class="reference-sound-note">The dashed line is one imagined path. Each age group uses the UK survey’s four response shares. The draw can drift between groups. The piano follows its rises and falls.</p>
-          <p class="reference-quality">Office for National Statistics, UK Annual Population Survey, April 2022 to March 2023. <a href="#future-reference">Survey details</a> · <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a></p>
-        </div>
-      </details>
 
       <section class="story-section" id="chronology" aria-labelledby="chronology-title">
         <div class="history-navigation">
@@ -108,7 +99,7 @@
           <p class="reference-quality" id="reference-quality"></p>
           <button class="outline-button" id="listen-distribution" type="button">Listen to this group’s responses</button>
           <p class="reference-sound-note">Four pitches, from low to high, represent the four response categories. Each note’s volume changes with its category’s share.</p>
-          <div class="reference-method"><h3>How to read these figures</h3><p>Source: UK Office for National Statistics (ONS), Annual Population Survey, April 2022 to March 2023. Life satisfaction ranges from 0 (not at all satisfied) to 10 (completely satisfied). The exhibit uses published age-group totals.</p><p>The survey compares different people in a single year. Differences may reflect generation, circumstances, and other factors. The figures cannot predict how one person will move from age 30 to 70 or represent people in China. The main chart uses a separate scale for personal reflection and the artist’s interpretation of Su Shi’s life.</p><p id="reference-row"></p><p>The source groups estimates by coefficient of variation: cv1 ≤5%, cv2 5%–10%, cv3 10%–20%, and cv4 &gt;20% (unstable). These categories describe the precision of survey estimates.</p><div class="reference-links"><a href="https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing/datasets/headlineestimatesofpersonalwellbeing" target="_blank" rel="noopener noreferrer">ONS data and tables ↗</a><a href="https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing/methodologies/personalwellbeingintheukqmi" target="_blank" rel="noopener noreferrer">Measures and survey methods ↗</a></div></div>
+          <div class="reference-method"><h3>How to read these figures</h3><p>Source: UK Office for National Statistics (ONS), Annual Population Survey, April 2022 to March 2023. Life satisfaction ranges from 0 (not at all satisfied) to 10 (completely satisfied). The exhibit uses published age-group totals.</p><p>The survey compares different people in a single year. Differences may reflect generation, circumstances, and other factors. The figures cannot predict how one person will move from age 30 to 70 or represent people in China. The solid curves use a separate scale for personal reflection and the artist’s interpretation of Su Shi’s life.</p><p id="reference-row"></p><p>The source groups estimates by coefficient of variation: cv1 ≤5%, cv2 5%–10%, cv3 10%–20%, and cv4 &gt;20% (unstable). These categories describe the precision of survey estimates.</p><div class="reference-links"><a href="https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing/datasets/headlineestimatesofpersonalwellbeing" target="_blank" rel="noopener noreferrer">ONS data and tables ↗</a><a href="https://www.ons.gov.uk/peoplepopulationandcommunity/wellbeing/methodologies/personalwellbeingintheukqmi" target="_blank" rel="noopener noreferrer">Measures and survey methods ↗</a><a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0 ↗</a></div></div>
         </div>
       </details>
 
@@ -155,6 +146,6 @@
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <div class="toast" id="toast" role="status" hidden></div>
   <noscript><p class="noscript-message">Enable JavaScript to edit your life curve and play the music.</p></noscript>
-  <script type="module" src="./app.js?v=future-melody"></script>
+  <script type="module" src="./app.js?v=imagined-duet"></script>
 </body>
 </html>

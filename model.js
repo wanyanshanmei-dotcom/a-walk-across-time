@@ -254,34 +254,40 @@ export function composePassage(history, profile, track, event, tempo = 72) {
 
 // Age positions are shared in the duet. Individual phrases use the shape of a
 // whole interval, with recorded points available even between rhythmic onsets.
-export function composeScore(history, profile, mode, includeFuture, tempo = 72, focus = 'youth') {
-  let range = playbackRange(history, profile, mode, includeFuture, focus);
+export function composeScore(history, profile, mode, includeFuture, tempo = 72, focus = 'youth', imagined = []) {
+  const extendsPersonal = mode !== 'history' && imagined.length > 0;
+  const timeline = extendsPersonal ? { ...profile, currentAge: imagined.at(-1).age } : profile;
+  let range = playbackRange(history, timeline, mode, includeFuture, focus);
   const beat = beatsInSeconds(tempo);
   const tracks = [];
-  if (mode !== 'history' && profile.events.length) tracks.push({ name: 'personal', events: profile.events });
+  if (mode !== 'history' && profile.events.length) {
+    const hasGap = extendsPersonal && profile.currentAge < imagined[0].age && imagined[0].boundary;
+    tracks.push({ name: 'personal', events: extendsPersonal && !hasGap ? [...profile.events, ...imagined] : profile.events });
+    if (hasGap) tracks.push({ name: 'personal', events: imagined });
+  }
   if (mode !== 'personal') tracks.push({ name: 'history', events: history.anchors || history.events });
   const visible = profile.events.filter(event => event.age >= range.start && event.age <= range.end);
   const personalOnly = mode === 'personal'
     || (mode === 'duet' && range.end < (history.anchors || history.events)[0].age);
-  if (personalOnly && profile.events.length === 1 && visible.length) {
+  if (!extendsPersonal && personalOnly && profile.events.length === 1 && visible.length) {
     return composePassage(history, profile, 'personal', visible[0], tempo);
   }
   if (mode === 'personal' && visible.length) {
     // Keep a short recording audible by letting it occupy a complete phrase.
     const start = Math.max(range.start, profile.events[0].age);
-    const end = Math.min(range.end, profile.events.at(-1).age);
+    const end = extendsPersonal ? range.end : Math.min(range.end, profile.events.at(-1).age);
     if (start === end) return composePassage(history, profile, 'personal', visible[0], tempo);
     range = { start, end };
   }
 
-  const bars = personalOnly && visible.length <= 2 ? 4 : 8;
+  const bars = extendsPersonal ? Math.max(8, Math.ceil((range.end - range.start) / 5)) : personalOnly && visible.length <= 2 ? 4 : 8;
   const score = freshScore(range, bars, beat);
   const curves = tracks.map(track => ({ ...track, curve: makeCurve(track.events), previous: null }));
   let turnLedLastBar = false;
   for (let bar = 0; bar < bars; bar++) {
     const time = bar * 4 * beat;
     const closing = bar === bars - 1;
-    const chord = closing ? CHORDS.at(-1) : CHORDS[bar];
+    const chord = closing ? CHORDS.at(-1) : CHORDS[bar % CHORDS.length];
     score.harmony(time, chord, closing);
     const barStart = score.ageAt(time);
     const barEnd = score.ageAt(time + 4 * beat);
@@ -353,31 +359,19 @@ export function drawFutureScenario(rows, age, random = Math.random) {
     // A symmetric step reflected at the edges keeps ranks uniform in every group.
     const next = rank + (random() - 0.5) * 0.62;
     rank = next < 0 ? -next : next > 1 ? 2 - next : next;
-    return { label: row.label, band: band < 0 ? 3 : band };
+    return { label: row.label, min: row.min, max: row.max, band: band < 0 ? 3 : band };
   });
 }
 
-export function composeFutureScenario(path, tempo = 72) {
-  const beat = beatsInSeconds(tempo);
-  const score = freshScore({ start: 0, end: path.length }, path.length, beat);
-  const heights = [2, 16, 41, 67];
-  let previous = null;
-  for (const [index, { band }] of path.entries()) {
-    const left = path[index - 1]?.band ?? band;
-    const right = path[index + 1]?.band ?? band;
-    const shape = band < left && band < right ? 'dip' : band > left && band > right ? 'peak'
-      : left < right ? 'rise' : left > right ? 'fall' : 'level';
-    const start = index * 4 * beat;
-    const closing = index === path.length - 1;
-    const chord = closing ? CHORDS.at(-1) : CHORDS[index % CHORDS.length];
-    score.harmony(start, chord, closing);
-    const pitches = choosePhrase('personal', shape, heights[band], chord, previous);
-    for (const [offset, note, length] of phraseRhythm('flow', closing)) {
-      score.add('personal', start + offset * beat, pitches[note], length, band === 0 ? 0.46 : 0.55);
-    }
-    previous = pitches.at(-1);
-  }
-  return score.finish();
+export function imaginedEvents(path, latestAge) {
+  const events = path.map(({ label, min, max, band }) => ({
+    age: (Math.max(latestAge, min) + Math.min(70, max + 1)) / 2,
+    score: 12.5 + 25 * band,
+    expression: 'flow',
+    label, band,
+  }));
+  if (path.length && latestAge < path[0].min) events.unshift({ ...events[0], age: path[0].min, boundary: true });
+  return events;
 }
 
 export function composeDistribution(row) {
