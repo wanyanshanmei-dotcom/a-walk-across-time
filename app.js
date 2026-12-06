@@ -17,6 +17,8 @@ const state = {
   selection: { track: 'history', id: 'su-1061' }, age: 10, cursorVisible: false,
 };
 let score;
+let playbackScore;
+let playbackScenario;
 let geometry;
 let drag;
 let draft;
@@ -32,13 +34,13 @@ let drawFrame;
 const player = new LifePlayer(age => {
   state.age = age;
   renderCursor();
-  renderStory(age);
 }, status => {
   $('play-icon').textContent = status === 'playing' ? 'Ⅱ' : '▶';
   if (status === 'loading') $('playback-status').textContent = 'Loading piano samples…';
   $('play-button').setAttribute('aria-label', status === 'playing' ? 'Pause playback' : status === 'loading' ? 'Cancel loading' : 'Play score');
   if (status === 'paused' && state.cursorVisible) $('playback-status').textContent = 'Paused';
   if (status === 'ended') $('playback-status').textContent = 'Finished';
+  updateTransport();
 });
 
 function loadProfile() {
@@ -110,23 +112,34 @@ function advanceFutureDraw(now) {
   drawFrame = requestAnimationFrame(advanceFutureDraw);
 }
 
+function playbackActive() {
+  return player.state === 'playing' || player.state === 'loading';
+}
+
+function updateTransport() {
+  const transportScore = playbackActive() ? playbackScore : score;
+  if (!transportScore) return;
+  $('seek').min = transportScore.start;
+  $('seek').max = transportScore.end;
+  state.age = Math.max(transportScore.start, Math.min(transportScore.end, state.age));
+  const ageRange = transportScore.start === transportScore.end ? formatAge(transportScore.start) + ' · A phrase for one entry'
+    : `Ages ${Number(transportScore.start.toFixed(2))}–${Number(transportScore.end.toFixed(2))}`;
+  $('score-description').textContent = `${ageRange} · ${transportScore.bars} ${transportScore.bars === 1 ? 'bar' : 'bars'} · About ${Math.round(transportScore.duration)} seconds`;
+  renderCursor();
+}
+
 function refreshScore(resetAge = false) {
   if (scenarioAge !== state.profile.currentAge || !state.profile.events.length) {
     scenario = [];
     finishFutureDraw();
   }
   score = composeScore(SU_SHI, state.profile, state.mode, state.includeFuture, state.tempo, 'full', scenario);
-  if (resetAge || state.age < score.start || state.age > score.end) state.age = score.start;
-  $('seek').min = score.start;
-  $('seek').max = score.end;
+  if (!playbackActive() && resetAge) state.age = score.start;
   const canExtendDuet = state.mode === 'duet' && !scenario.length && state.profile.currentAge < lastHistoricalAge;
   $('duet-range').hidden = !canExtendDuet;
   $('include-future').disabled = !canExtendDuet;
   $('include-future').checked = state.includeFuture;
-  const ageRange = score.start === score.end ? formatAge(score.start) + ' · A phrase for one entry'
-    : `Ages ${Number(score.start.toFixed(2))}–${Number(score.end.toFixed(2))}`;
-  $('score-description').textContent = `${ageRange} · ${score.bars} ${score.bars === 1 ? 'bar' : 'bars'} · About ${Math.round(score.duration)} seconds`;
-  renderCursor();
+  updateTransport();
 }
 
 function renderChart() {
@@ -226,7 +239,9 @@ function renderCursor() {
   $('cursor-line').setAttribute('x2', px);
   for (const track of ['history', 'personal']) {
     const dot = $('cursor-' + track);
-    const curve = track === 'personal' && state.age > state.profile.currentAge ? geometry.forecastCurve : geometry[track + 'Curve'];
+    const imaginedPart = track === 'personal' && state.age > state.profile.currentAge;
+    const hasMatchingPath = !playbackActive() || playbackScenario === scenario;
+    const curve = imaginedPart ? (hasMatchingPath ? geometry.forecastCurve : null) : geometry[track + 'Curve'];
     const value = curve?.sample(state.age) ?? null;
     const audible = track === 'history' ? state.mode !== 'personal' : state.mode !== 'history';
     dot.toggleAttribute('hidden', value === null || !audible);
@@ -237,11 +252,10 @@ function renderCursor() {
   }
 }
 
-function renderStory(age) {
-  const event = SU_SHI.events.reduce((nearest, candidate) =>
-    Math.abs(candidate.age - age) < Math.abs(nearest.age - age) ? candidate : nearest);
-  if (event === displayedStory) return;
+function renderStory(event) {
+  if (!event || event === displayedStory) return;
   displayedStory = event;
+  $('history-directory').value = event.id;
   $('story-age').textContent = 'About age ' + event.age;
   $('story-year').textContent = event.year + ' · ' + event.place;
   $('story-heading').textContent = event.title;
@@ -270,7 +284,6 @@ function render() {
   });
   refreshScore();
   renderChart();
-  renderStory(state.age);
   renderReference();
   $('draw-scenario').hidden = !hasEntries || state.profile.currentAge >= 70;
   $('draw-scenario').textContent = scenario.length ? 'Redraw future' : 'Imagine a future';
@@ -289,7 +302,7 @@ function selectNode(track, id, seek = true) {
     state.cursorVisible = true;
   }
   renderChart();
-  renderStory(selected.age);
+  if (track === 'history') renderStory(selected);
   if (selected.age > score.end || selected.age < score.start) {
     state.cursorVisible = false;
     renderCursor();
@@ -299,6 +312,8 @@ function selectNode(track, id, seek = true) {
 
 async function playAt(nextScore, age) {
   state.cursorVisible = true;
+  playbackScore = nextScore;
+  playbackScenario = nextScore === score ? scenario : null;
   try { await player.play(nextScore, age); }
   catch (error) {
     $('playback-status').textContent = error.message || 'Sound could not start. Press Play to try again.';
@@ -323,7 +338,6 @@ $('seek').addEventListener('input', event => {
   state.age = Number(event.target.value);
   state.cursorVisible = true;
   renderCursor();
-  renderStory(state.age);
   $('playback-status').textContent = 'Ready';
 });
 document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
@@ -364,6 +378,22 @@ $('listen-node').addEventListener('click', () => {
   playAt(composePassage(SU_SHI, state.profile, 'history', event, state.tempo), event.age);
 });
 
+const historyDirectory = $('history-directory');
+for (const event of SU_SHI.events) {
+  const option = document.createElement('option');
+  option.value = event.id;
+  option.textContent = `Age ${event.age} · ${event.title}`;
+  historyDirectory.append(option);
+}
+historyDirectory.addEventListener('change', () => {
+  const event = SU_SHI.events.find(entry => entry.id === historyDirectory.value);
+  if (!event) return;
+  state.selection = { track: 'history', id: event.id };
+  renderStory(event);
+  renderChart();
+});
+renderStory(SU_SHI.events.find(event => event.id === state.selection.id));
+
 const distributionLabels = ['Low · 0–4', 'Medium · 5–6', 'High · 7–8', 'Very high · 9–10'];
 WELLBEING.rows.forEach((row, index) => {
   const option = document.createElement('option');
@@ -401,7 +431,6 @@ $('future-method-link').addEventListener('click', () => { $('future-reference').
 
 $('draw-scenario').addEventListener('click', () => {
   if (!state.profile.events.length || state.profile.currentAge >= 70) return;
-  player.pause();
   finishFutureDraw();
   scenarioAge = state.profile.currentAge;
   scenario = imaginedEvents(drawFutureScenario(WELLBEING.rows, scenarioAge), scenarioAge);
@@ -409,25 +438,12 @@ $('draw-scenario').addEventListener('click', () => {
     drawStartedAt = performance.now();
     drawFrame = requestAnimationFrame(advanceFutureDraw);
   }
-  if (state.mode === 'history') state.mode = 'duet';
-  state.includeFuture = false;
-  refreshScore(true);
-  const boundary = Math.max(scenarioAge, scenario[0].boundary ? scenario[0].age : 0);
-  const boundaryTime = (boundary - score.start) * score.secondsPerYear;
-  const firstNote = score.notes.find(note => note.role === 'melody' && note.time >= boundaryTime);
-  // Start with an actual note of the future passage, even when the boundary falls between notes.
-  state.age = firstNote ? score.start + firstNote.time / score.secondsPerYear : boundary;
-  state.cursorVisible = true;
   render();
-  playAt(score, state.age);
 });
 $('clear-scenario').addEventListener('click', () => {
-  player.pause();
   finishFutureDraw();
   scenario = [];
-  refreshScore(true);
   render();
-  $('playback-status').textContent = '';
 });
 
 chart.addEventListener('click', event => {
@@ -477,7 +493,6 @@ chart.addEventListener('pointermove', event => {
   point.score = Math.round(Math.max(0, Math.min(100, value)));
   state.selection = { track: 'personal', id: point.id };
   renderChart();
-  renderStory(point.age);
 });
 chart.addEventListener('pointerup', event => {
   if (!drag || event.pointerId !== drag.pointer) return;

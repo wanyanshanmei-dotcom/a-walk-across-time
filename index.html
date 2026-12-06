@@ -12,7 +12,7 @@
     }
   </script>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=draw-the-future">
+  <link rel="stylesheet" href="./style.css?v=choose-the-story">
 </head>
 <body>
   <a class="skip-link" href="#experience">Enter the experience</a>
@@ -68,7 +68,10 @@
       </section>
 
       <section class="story-section" id="chronology" aria-labelledby="chronology-title">
-        <h2 class="section-title" id="chronology-title">Su Shi’s Life</h2>
+        <div class="story-section-heading">
+          <h2 class="section-title" id="chronology-title">Su Shi’s Life</h2>
+          <select class="story-directory" id="history-directory" aria-label="Su Shi’s chronology"><option value="" disabled selected>Choose a story</option></select>
+        </div>
         <div class="story-meta"><span class="story-track" id="story-track">Su Shi</span><span id="story-age"></span><span id="story-year"></span></div>
         <div class="story-copy">
           <h3 id="story-heading"></h3>
@@ -98,7 +101,7 @@
       <section class="entry-files" aria-labelledby="entry-files-title">
         <h2 class="section-title" id="entry-files-title">Download your entries</h2>
         <p>Download your entries as a file. Open it later to continue editing.</p>
-        <div class="entry-files-actions"><button class="quiet-link" id="export-button" type="button">Download my entries</button><button class="quiet-link" id="import-button" type="button">Open saved entries</button></div>
+        <div class="entry-files-actions"><button class="entry-file-button" id="export-button" type="button">Download my entries</button><button class="entry-file-button" id="import-button" type="button">Open saved entries</button></div>
       </section>
       <details class="credits"><summary>Credits</summary><p>Salamander Grand Piano by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Samples from the <a href="https://github.com/Tonejs/audio/tree/master/salamander">Tone.js audio library</a>, used in an original arrangement.</p></details>
     </footer>
@@ -139,6 +142,6 @@
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <div class="toast" id="toast" role="status" hidden></div>
   <noscript><p class="noscript-message">Enable JavaScript to edit your life curve and play the music.</p></noscript>
-  <script type="module" src="./app.js?v=draw-the-future"></script>
+  <script type="module" src="./app.js?v=choose-the-story"></script>
 </body>
 </html>
