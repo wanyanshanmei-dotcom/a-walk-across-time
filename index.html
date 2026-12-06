@@ -12,7 +12,7 @@
     }
   </script>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=connected-future">
+  <link rel="stylesheet" href="./style.css?v=draw-the-future">
 </head>
 <body>
   <a class="skip-link" href="#experience">Enter the experience</a>
@@ -53,7 +53,6 @@
           <button class="imagine-button" id="draw-scenario" type="button">Imagine a future</button>
           <a class="future-method-link" id="future-method-link" href="#future-reference">Based on UK survey data</a>
           <button class="quiet-link" id="clear-scenario" type="button" hidden>Clear imagined years</button>
-          <small id="imagined-note" hidden>The dashed line uses the survey’s four response bands.</small>
         </div>
         <details class="sound-settings" id="sound-settings">
           <summary>Playback settings</summary>
@@ -68,10 +67,11 @@
         </details>
       </section>
 
-      <section class="story-section" id="chronology" aria-labelledby="story-heading">
+      <section class="story-section" id="chronology" aria-labelledby="chronology-title">
+        <h2 class="section-title" id="chronology-title">Su Shi’s Life</h2>
         <div class="story-meta"><span class="story-track" id="story-track">Su Shi</span><span id="story-age"></span><span id="story-year"></span></div>
         <div class="story-copy">
-          <h2 id="story-heading"></h2>
+          <h3 id="story-heading"></h3>
           <p id="story-description"></p>
           <p id="story-detail" class="story-detail"></p>
           <div class="story-actions"><button class="quiet-link" id="listen-node" type="button">Listen to this passage</button><span id="story-sources"></span></div>
@@ -79,7 +79,7 @@
       </section>
 
       <details class="future-reference" id="future-reference">
-        <summary><span class="reference-summary"><span>How we imagine the future</span><small>by uk office for national statistics</small></span></summary>
+        <summary><span class="reference-summary"><span class="section-title">How we imagine the future</span><small>by uk office for national statistics</small></span></summary>
         <div class="reference-body">
           <div class="reference-intro">
             <p>We use life satisfaction estimates from the UK Office for National Statistics’ Annual Population Survey, April 2022 to March 2023. The published age groups start at 16 and report responses in the 0–4, 5–6, 7–8, and 9–10 bands.</p>
@@ -96,7 +96,7 @@
     </main>
     <footer class="site-footer">
       <section class="entry-files" aria-labelledby="entry-files-title">
-        <h2 id="entry-files-title">Your entries</h2>
+        <h2 class="section-title" id="entry-files-title">Download your entries</h2>
         <p>Download your entries as a file. Open it later to continue editing.</p>
         <div class="entry-files-actions"><button class="quiet-link" id="export-button" type="button">Download my entries</button><button class="quiet-link" id="import-button" type="button">Open saved entries</button></div>
       </section>
@@ -139,6 +139,6 @@
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <div class="toast" id="toast" role="status" hidden></div>
   <noscript><p class="noscript-message">Enable JavaScript to edit your life curve and play the music.</p></noscript>
-  <script type="module" src="./app.js?v=connected-future"></script>
+  <script type="module" src="./app.js?v=draw-the-future"></script>
 </body>
 </html>

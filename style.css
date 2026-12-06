@@ -35,7 +35,6 @@ a:hover { color: var(--gold); }
 [hidden] { display: none !important; }
 
 .imagined-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 8px; }
-.imagined-controls small { flex-basis: 100%; color: var(--muted); }
 .future-method-link { color: var(--jade); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .imagined-controls:has(#draw-scenario[hidden]) { display: none; }
 .imagine-button {
@@ -178,11 +177,13 @@ h1 {
 .sound-settings-fields :is(select,input) { display: block; width: 100%; margin-block: 7px 0; }
 select { padding: 8px 10px; background: var(--surface-raised); color: var(--paper); border: 1px solid var(--line); border-radius: 3px; }
 
+.section-title { color: var(--paper); font: 400 clamp(25px, 3vw, 34px)/1.15 var(--serif); }
 .story-section { padding-block: clamp(30px, 4vw, 48px); border-bottom: 1px solid var(--line); }
+.story-section > .section-title { margin-bottom: 12px; }
 .story-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--muted); font-size: 13px; }
 .story-track { color: var(--gold); }
 .story-copy { margin-top: 8px; }
-.story-copy h2 { font: 400 clamp(25px, 2.5vw, 33px)/1.2 var(--serif); letter-spacing: -.025em; }
+.story-copy h3 { font: 400 clamp(21px, 2.25vw, 27px)/1.2 var(--serif); letter-spacing: -.025em; }
 .story-copy > p { margin-top: 10px; color: var(--muted); max-width: 68ch; }
 .story-actions, #story-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 16px; }
 .story-actions { margin-top: 13px; }
@@ -191,8 +192,7 @@ select { padding: 8px 10px; background: var(--surface-raised); color: var(--pape
 
 .future-reference { border-bottom: 1px solid var(--line); padding-block: 12px; }
 .reference-summary { display: inline-flex; flex-wrap: wrap; align-items: baseline; max-width: calc(100% - 1.4em); gap: 2px 14px; vertical-align: middle; }
-.reference-summary > span { color: var(--paper); font: 400 clamp(25px, 3vw, 34px)/1.15 var(--serif); }
-.reference-summary small { color: var(--muted); font-size: 12px; }
+.reference-summary small { color: var(--muted); font-size: 16px; line-height: 1.4; }
 .reference-body { padding: 6px 0 14px; }
 .reference-intro { max-width: 70ch; margin-bottom: 18px; }
 .reference-intro p + p { margin-top: 8px; }
@@ -218,7 +218,6 @@ select { padding: 8px 10px; background: var(--surface-raised); color: var(--pape
 .reference-links { display: flex; flex-wrap: wrap; gap: 10px 20px; }
 .reference-links a { color: var(--jade); font-size: 13px; }
 .site-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; padding-block: 16px 25px; color: var(--muted); font-size: 13px; }
-.entry-files h2 { color: var(--paper); font: 400 18px/1.2 var(--serif); }
 .entry-files p { margin-top: 5px; }
 .entry-files-actions { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .credits { width: 100%; }

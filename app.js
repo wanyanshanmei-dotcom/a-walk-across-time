@@ -7,6 +7,8 @@ const $ = id => document.getElementById(id);
 const chart = $('life-chart');
 const editor = $('editor-dialog');
 const lastHistoricalAge = SU_SHI.events.at(-1).age;
+const futureDrawDuration = 4500;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const initialProfile = loadProfile();
 const state = {
   profile: initialProfile,
@@ -24,6 +26,8 @@ let toastTimer;
 let displayedStory;
 let scenario = [];
 let scenarioAge = null;
+let drawStartedAt = null;
+let drawFrame;
 
 const player = new LifePlayer(age => {
   state.age = age;
@@ -82,8 +86,35 @@ function chartDomain() {
   return scenario.length ? { ...domain, end: Math.max(domain.end, scenario.at(-1).age) } : domain;
 }
 
+function finishFutureDraw() {
+  if (drawFrame !== undefined) cancelAnimationFrame(drawFrame);
+  drawFrame = undefined;
+  drawStartedAt = null;
+  $('imagined-layer')?.removeAttribute('clip-path');
+}
+
+function futureRevealWidth(now) {
+  const start = geometry.x(scenarioAge);
+  const end = geometry.x(scenario.at(-1).age) + 6;
+  const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (now - drawStartedAt) / futureDrawDuration));
+  return start + (end - start) * progress;
+}
+
+function advanceFutureDraw(now) {
+  const clip = $('imagined-reveal-rect');
+  if (!clip || !scenario.length || reducedMotion.matches || now - drawStartedAt >= futureDrawDuration) {
+    finishFutureDraw();
+    return;
+  }
+  clip.setAttribute('width', futureRevealWidth(now));
+  drawFrame = requestAnimationFrame(advanceFutureDraw);
+}
+
 function refreshScore(resetAge = false) {
-  if (scenarioAge !== state.profile.currentAge || !state.profile.events.length) scenario = [];
+  if (scenarioAge !== state.profile.currentAge || !state.profile.events.length) {
+    scenario = [];
+    finishFutureDraw();
+  }
   score = composeScore(SU_SHI, state.profile, state.mode, state.includeFuture, state.tempo, 'full', scenario);
   if (resetAge || state.age < score.start || state.age > score.end) state.age = score.start;
   $('seek').min = score.start;
@@ -172,7 +203,8 @@ function renderChart() {
     <text x="${latestX + 8}" y="${margin.top}" fill="#9dc7b9" font-size="10">Latest entry · ${formatAge(state.profile.currentAge)}</text>` : ''}
     <path d="${historyPath}" fill="none" stroke="#dcb879" stroke-width="1.8" pointer-events="none"/>
     <path d="${personalPath}" fill="none" stroke="#9dc7b9" stroke-width="1.8" pointer-events="none"/>
-    ${forecastPath ? `<path class="imagined-path" stroke-linecap="round" d="${forecastPath}"/><g class="imagined-points">${forecastPoints}</g>` : ''}
+    ${forecastPath ? `${drawStartedAt !== null ? `<defs><clipPath id="imagined-reveal"><rect id="imagined-reveal-rect" width="${futureRevealWidth(performance.now())}" height="${height}"/></clipPath></defs>` : ''}
+    <g id="imagined-layer"${drawStartedAt !== null ? ' clip-path="url(#imagined-reveal)"' : ''}><path class="imagined-path" stroke-linecap="round" d="${forecastPath}"/><g class="imagined-points">${forecastPoints}</g></g>` : ''}
     <g id="playback-cursor" pointer-events="none" hidden><line id="cursor-line" y1="${margin.top + 12}" y2="${y(0)}" stroke="#e4e8dc" stroke-width=".8" opacity=".38"/><circle id="cursor-history" r="4.5" fill="#f1d5a0"/><circle id="cursor-personal" r="4.5" fill="#c2e6d5"/></g>
     ${nodes(SU_SHI.events, 'history', '#dcb879')}
     ${nodes(state.profile.events, 'personal', '#9dc7b9')}`;
@@ -244,7 +276,6 @@ function render() {
   $('draw-scenario').textContent = scenario.length ? 'Redraw future' : 'Imagine a future';
   $('clear-scenario').hidden = !scenario.length;
   $('imagined-legend').hidden = !scenario.length;
-  $('imagined-note').hidden = !scenario.length;
 }
 
 function selectNode(track, id, seek = true) {
@@ -371,8 +402,13 @@ $('future-method-link').addEventListener('click', () => { $('future-reference').
 $('draw-scenario').addEventListener('click', () => {
   if (!state.profile.events.length || state.profile.currentAge >= 70) return;
   player.pause();
+  finishFutureDraw();
   scenarioAge = state.profile.currentAge;
   scenario = imaginedEvents(drawFutureScenario(WELLBEING.rows, scenarioAge), scenarioAge);
+  if (!reducedMotion.matches) {
+    drawStartedAt = performance.now();
+    drawFrame = requestAnimationFrame(advanceFutureDraw);
+  }
   if (state.mode === 'history') state.mode = 'duet';
   state.includeFuture = false;
   refreshScore(true);
@@ -387,6 +423,7 @@ $('draw-scenario').addEventListener('click', () => {
 });
 $('clear-scenario').addEventListener('click', () => {
   player.pause();
+  finishFutureDraw();
   scenario = [];
   refreshScore(true);
   render();
