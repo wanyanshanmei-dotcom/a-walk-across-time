@@ -1,0 +1,12 @@
+{
+  "name": "a-walk-across-time",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build-engine.mjs && node build-preview.mjs",
+    "verify": "node verify.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

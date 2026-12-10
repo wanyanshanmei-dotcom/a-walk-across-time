@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+__pycache__/
+.venv/
+preview.html
+*.tar.gz
+.sites-workflow*
+.openai/site-workflow/

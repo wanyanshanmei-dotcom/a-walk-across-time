@@ -1,6 +1,6 @@
 import { SU_SHI, EXAMPLE_PROFILE } from './data.js?v=en';
 import { WELLBEING } from './stats-data.js?v=en';
-import { clone, scoreLabel, normalizeProfile, serializeProfile, parseProfile, makeCurve, composeScore, composePassage, drawFutureScenario, imaginedEvents, viewRange, STORAGE_KEY } from './model.js?v=connected-future';
+import { clone, scoreLabel, normalizeProfile, serializeProfile, parseProfile, makeCurve, composeScore, composePassage, drawFutureScenario, imaginedEvents, viewRange, STORAGE_KEY } from './model.js?v=python-engine';
 import { LifePlayer } from './audio.js?v=focused-duet';
 
 const $ = id => document.getElementById(id);
