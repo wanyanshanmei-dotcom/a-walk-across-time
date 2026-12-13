@@ -213,11 +213,7 @@ select { padding: 8px 10px; background: var(--surface-raised); color: var(--pape
 .distribution-item span { display: block; font-size: 12px; }
 .distribution-item strong { color: var(--category); font: 400 22px var(--serif); }
 .reference-quality { max-width: 72ch; margin-bottom: 15px; font-size: 13px; }
-.reference-method { border-top: 1px solid var(--line); padding-top: 12px; }
-.reference-method h3 { color: var(--paper); font-size: 15px; font-weight: 500; }
-.reference-method p { margin: 8px 0; max-width: 80ch; font-size: 14px; }
-.reference-links { display: flex; flex-wrap: wrap; gap: 10px 20px; }
-.reference-links a { color: var(--jade); font-size: 13px; }
+.reference-intro a { color: var(--jade); }
 .site-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; padding-block: 16px 25px; color: var(--muted); font-size: 13px; }
 .entry-files p { margin-top: 5px; }
 .entry-files-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }

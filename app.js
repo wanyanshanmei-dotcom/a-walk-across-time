@@ -424,7 +424,6 @@ function renderReference() {
     $('distribution-legend').append(item);
   });
   $('reference-quality').textContent = row.accuracy.includes('cv4') ? '† The source marks this group’s low-satisfaction share as unstable (coefficient of variation above 20%). Rounding may keep the shares from totaling exactly 100%.' : 'These survey estimates are subject to sampling error. Rounding may keep the four shares from totaling exactly 100%.';
-  $('reference-row').textContent = `Source table ${WELLBEING.sheet}, row ${row.sourceRow}. Coefficient-of-variation categories in order: ${row.accuracy.join(', ')}.`;
 }
 $('reference-age').addEventListener('change', renderReference);
 $('future-method-link').addEventListener('click', () => { $('future-reference').open = true; });
